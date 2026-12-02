@@ -35,7 +35,7 @@ import os
 import sys
 
 IN_COLAB = "google.colab" in sys.modules
-REPO_URL = "https://github.com/<your-github-user>/skillspan-nlp"  # set once the repo exists
+REPO_URL = "https://github.com/Emre6001/skillspan-nlp"  # set once the repo exists
 REPO_DIR = "skillspan-nlp"
 
 if IN_COLAB and not os.path.exists(REPO_DIR):

@@ -26,7 +26,7 @@ drive.mount("/content/drive")
 import os
 import subprocess
 
-REPO_URL = "https://github.com/<your-github-user>/skillspan-nlp"  # set once the repo exists
+REPO_URL = "https://github.com/Emre6001/skillspan-nlp"  # set once the repo exists
 BRANCH = "build/skillspan"
 CODE = "/content/skillspan-nlp"
 
