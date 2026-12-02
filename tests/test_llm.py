@@ -244,3 +244,13 @@ def test_vllm_dtype_by_compute_capability():
     assert vllm_dtype((7, 5)) == "half"  # T4: no bfloat16
     assert vllm_dtype((8, 9)) == "auto"  # L4
     assert vllm_dtype((8, 0)) == "auto"  # A100
+
+
+def test_context_fits_longest_prompt_plus_answer():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from run_llm import MODELS
+
+    longest = {"qwen": 6341, "nuextract": 4277}  # measured: test set, 10 similar examples
+    for name, prompt_tokens in longest.items():
+        eng = MODELS[name]["engine"]
+        assert eng["max_model_len"] >= prompt_tokens + eng["max_tokens"], name

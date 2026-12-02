@@ -24,9 +24,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 MODELS = {
     "qwen": dict(model="Qwen/Qwen3-4B-Instruct-2507", build=llm.build_messages, parse=llm.parse_output,
-                 engine=dict(guided_json=True, max_tokens=256, max_model_len=4096)),
+                 engine=dict(guided_json=True, max_tokens=256, max_model_len=8192)),
     "nuextract": dict(model="numind/NuExtract3", build=llm.build_nuextract_messages, parse=llm.parse_nuextract,
-                      engine=dict(guided_json=False, max_tokens=256, max_model_len=4096,
+                      engine=dict(guided_json=False, max_tokens=256, max_model_len=8192,
                                   trust_remote_code=True, chat_template_kwargs=llm.NUEXTRACT_CHAT_KWARGS,
                                   limit_mm_per_prompt={"image": 0, "video": 0})),
     "gptoss": dict(model="openai/gpt-oss-20b", build=llm.build_messages, parse=llm.parse_output,
