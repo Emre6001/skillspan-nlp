@@ -1,0 +1,59 @@
+{
+  "train": {
+    "n_sentences": 4800,
+    "n_docs": 140,
+    "n_tokens": 93453,
+    "n_sentences_with_span": 1584,
+    "n_spans": {
+      "SKILL": 2221,
+      "KNOW": 2805
+    },
+    "mean_span_len": {
+      "SKILL": 4.534443944169293,
+      "KNOW": 1.857397504456328
+    },
+    "sources": {
+      "tech": 3133,
+      "house": 1667
+    },
+    "lost_spans": 164
+  },
+  "validation": {
+    "n_sentences": 3174,
+    "n_docs": 58,
+    "n_tokens": 40057,
+    "n_sentences_with_span": 914,
+    "n_spans": {
+      "SKILL": 1070,
+      "KNOW": 1043
+    },
+    "mean_span_len": {
+      "SKILL": 4.548598130841121,
+      "KNOW": 1.8207094918504314
+    },
+    "sources": {
+      "tech": 2156,
+      "house": 1018
+    },
+    "lost_spans": 50
+  },
+  "test": {
+    "n_sentences": 3569,
+    "n_docs": 65,
+    "n_tokens": 42786,
+    "n_sentences_with_span": 974,
+    "n_spans": {
+      "SKILL": 1091,
+      "KNOW": 1157
+    },
+    "mean_span_len": {
+      "SKILL": 3.8735105407882675,
+      "KNOW": 1.7752808988764044
+    },
+    "sources": {
+      "tech": 2286,
+      "house": 1283
+    },
+    "lost_spans": 17
+  }
+}

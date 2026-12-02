@@ -1,0 +1,124 @@
+# ---
+# jupyter:
+#   jupytext:
+#     formats: py:percent
+#   kernelspec:
+#     display_name: Python 3
+#     language: python
+#     name: python3
+# ---
+
+# %% [markdown]
+# # Skill Extraction from Job Ads: Fine-tune a Small Model or Prompt an LLM?
+#
+# **Course:** Natural Language Processing 2025-26, Università di Milano-Bicocca
+#
+# **Task:** extract *skills* (e.g. "communicate efficiently with people") and *knowledge*
+# (e.g. "node.js") from English job-ad sentences, framed as BIO sequence labelling, on the
+# **SkillSpan** dataset (Zhang et al., NAACL 2022, CC-BY-4.0).
+#
+# **Research questions**
+# 1. Does a fine-tuned small encoder (BERT, JobBERT) beat prompted LLMs, for Skill and Knowledge spans?
+# 2. How much labelled data does fine-tuning need to beat the LLM? (learning curve)
+# 3. Does domain-adaptive pretraining (JobBERT vs BERT) help, especially with little data?
+# 4. What errors does each approach make, and what does each cost to run?
+# 5. (optional) Does an agent pipeline beat its components?
+#
+# The notebook loads cached results from `results/` by default. Set a `RECOMPUTE_*` flag to
+# `True` to rerun that part (needs a GPU for fine-tuning and LLM sections).
+
+# %% [markdown]
+# ## 0. Setup
+
+# %%
+import os
+import sys
+
+IN_COLAB = "google.colab" in sys.modules
+REPO_URL = "https://github.com/<your-github-user>/skillspan-nlp"  # set once the repo exists
+REPO_DIR = "skillspan-nlp"
+
+if IN_COLAB and not os.path.exists(REPO_DIR):
+    os.system(f"git clone {REPO_URL} {REPO_DIR}")
+    os.chdir(REPO_DIR)
+    os.system("pip install -q -e .")
+elif os.path.basename(os.getcwd()) == "notebooks":
+    os.chdir("..")  # run from the repo root locally
+
+# Recompute flags (False = load cached results from results/)
+RECOMPUTE_BASELINES = False
+RECOMPUTE_FINETUNE = False
+RECOMPUTE_LLM = False
+
+# %%
+from IPython.display import Image, Markdown, display
+
+from skillspan_nlp import analysis, io
+from skillspan_nlp.data import find_duplicates, load_raw, load_split, merge_tags
+
+RESULTS = io.results_dir()
+FIG = RESULTS / "figures"
+
+# %% [markdown]
+# ## 1. Task and data
+#
+# Each sentence has two label layers in the original data (skill, knowledge). We merge them
+# into one tag set `O, B-SKILL, I-SKILL, B-KNOW, I-KNOW`. Where a skill and a knowledge span
+# overlap, the longer one is kept; the number of spans lost this way is reported below.
+
+# %%
+splits = {s: load_split(s) for s in ("train", "validation", "test")}
+lost = {
+    s: sum(merge_tags(list(r["tags_skill"]), list(r["tags_knowledge"]))[1] for r in load_raw(s))
+    for s in splits
+}
+
+examples = [s for s in splits["train"] if any(t != "O" for t in s.tags)][:8]
+display(Markdown("\n".join(f"- {analysis.format_spans(s.tokens, s.tags)}" for s in examples)))
+
+# %% [markdown]
+# ## 2. Data exploration
+
+# %%
+import pandas as pd
+
+stats = analysis.dataset_stats(splits, lost_spans=lost)
+io.write_json(RESULTS / "metrics" / "dataset_stats.json", stats)
+
+table = pd.DataFrame(
+    {
+        split: {
+            "sentences": st["n_sentences"],
+            "job ads": st["n_docs"],
+            "tokens": st["n_tokens"],
+            "sentences with a span": st["n_sentences_with_span"],
+            "SKILL spans": st["n_spans"]["SKILL"],
+            "KNOW spans": st["n_spans"]["KNOW"],
+            "mean SKILL length": round(st["mean_span_len"]["SKILL"], 2),
+            "mean KNOW length": round(st["mean_span_len"]["KNOW"], 2),
+            "spans lost by merge": st["lost_spans"],
+            **{f"source: {k}": v for k, v in sorted(st["sources"].items())},
+        }
+        for split, st in stats.items()
+    }
+)
+display(table)
+
+# %%
+analysis.plot_span_lengths(splits["train"], FIG / "explore_span_lengths.png")
+analysis.plot_label_distribution(stats, FIG / "explore_label_distribution.png")
+display(Image(str(FIG / "explore_span_lengths.png")))
+display(Image(str(FIG / "explore_label_distribution.png")))
+
+# %% [markdown]
+# **Leakage check.** Job ads reuse boilerplate, so some test sentences may also appear in
+# train. We count them here and later also report test scores with them removed.
+
+# %%
+dups = find_duplicates(splits["train"], splits["test"])
+dups_with_span = sum(1 for s in splits["test"] if s.sent_id in dups and any(t != "O" for t in s.tags))
+io.write_json(RESULTS / "metrics" / "test_train_duplicates.json",
+              {"n_duplicates": len(dups), "n_duplicates_with_span": dups_with_span,
+               "sent_ids": sorted(dups)})
+print(f"{len(dups)} of {len(splits['test'])} test sentences also occur in train "
+      f"({dups_with_span} of them contain a span).")
