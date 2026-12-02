@@ -141,14 +141,14 @@ def select_examples(query: Sentence, pool: list[Sentence], k: int, strategy: str
     if k == 0:
         return []
     if strategy == "random":
-        cands = [s for s in pool if any(t != "O" for t in s.tags) and s.sent_id != query.sent_id]
+        cands = [s for s in pool if any(t != "O" for t in s.tags) and s != query]
         rng = random.Random(f"{seed}-{query.sent_id}")
         return rng.sample(cands, min(k, len(cands)))
     if strategy == "similar":
         if index is None:
             raise ValueError("strategy='similar' needs an index")
         sims = index.emb @ index.embed([" ".join(query.tokens)])[0]
-        order = [i for i in np.argsort(-sims) if index.sents[i].sent_id != query.sent_id]
+        order = [i for i in np.argsort(-sims) if index.sents[i] != query]
         return [index.sents[i] for i in order[:k]]
     raise ValueError(f"unknown strategy {strategy!r}")
 

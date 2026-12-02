@@ -119,6 +119,19 @@ def test_select_examples_similar_uses_index():
     assert select_examples(query, tr, k=1, strategy="similar", seed=42, index=index) == [pool[2]]
 
 
+def test_select_examples_keeps_train_sentence_with_same_id_as_test_query():
+    # sent_id restarts at 0 in every split: an equal id does not mean the same sentence
+    tr = load_split("train", path=FIXTURE)
+    pool = [s for s in tr if any(t != "O" for t in s.tags)]
+    query = Sentence(5, pool[2].sent_id, ["anything"], ["O"], "tech")
+    assert pool[2] in select_examples(query, tr, k=len(pool), strategy="random", seed=42)
+    index = SimIndex(pool, np.eye(len(pool), dtype=np.float32),
+                     embed=lambda texts: np.array([[0, 0, 1, 0]], dtype=np.float32))
+    assert select_examples(query, tr, k=1, strategy="similar", seed=42, index=index) == [pool[2]]
+    # a query from train itself is still never its own example
+    assert pool[2] not in select_examples(pool[2], tr, k=len(pool), strategy="similar", seed=42, index=index)
+
+
 # --- running with a fake engine (Review Focus 5) ---
 
 class FakeEngine:
