@@ -143,7 +143,8 @@ def select_examples(query: Sentence, pool: list[Sentence], k: int, strategy: str
     """k few-shot examples from the training pool, never the query itself.
 
     One in five has no spans, so the model also sees the answer "no skills here" (67% of the
-    training sentences have none); the others have at least one span."""
+    training sentences have none); the others have at least one span. "nearest" has no such rule:
+    it takes the k most similar sentences, so the mix follows the data."""
     if k == 0:
         return []
     n_empty = k // 5
@@ -155,11 +156,13 @@ def select_examples(query: Sentence, pool: list[Sentence], k: int, strategy: str
                   + rng.sample(empty, min(n_empty, len(empty))))
         rng.shuffle(chosen)
         return chosen
-    if strategy == "similar":
+    if strategy in ("similar", "nearest"):
         if index is None:
-            raise ValueError("strategy='similar' needs an index")
+            raise ValueError(f"strategy={strategy!r} needs an index")
         sims = index.emb @ index.embed([" ".join(query.tokens)])[0]
         order = [i for i in np.argsort(-sims) if index.sents[i] != query]
+        if strategy == "nearest":
+            return [index.sents[i] for i in order[:k]]
         with_spans = [i for i in order if _has_span(index.sents[i])][:k - n_empty]
         empty = [i for i in order if not _has_span(index.sents[i])][:n_empty]
         keep = {*with_spans, *empty}

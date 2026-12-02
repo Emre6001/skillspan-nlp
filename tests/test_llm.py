@@ -160,6 +160,16 @@ def test_select_examples_similar_one_in_five_has_no_spans():
     assert ids(2) == [4, 3]
 
 
+def test_select_examples_nearest_has_no_fixed_mix():
+    tr = load_split("train", path=FIXTURE)  # sentences 2 and 5 have no spans
+    sims = np.array([[0.1, 0.2, 0.3, 0.4, 0.5, 0.6]], dtype=np.float32)
+    index = SimIndex(tr, np.eye(6, dtype=np.float32), embed=lambda texts: sims)
+    query = Sentence(5, 99, ["anything"], ["O"], "tech")
+    ids = lambda q, k: [e.sent_id for e in select_examples(q, tr, k, "nearest", 42, index)]  # noqa: E731
+    assert ids(query, 5) == [5, 4, 3, 2, 1]
+    assert ids(tr[5], 2) == [4, 3]  # never the query itself
+
+
 def test_similarity_index_keeps_sentences_without_spans(monkeypatch):
     class FakeST:  # avoids downloading the embedding model
         def __init__(self, name):
@@ -250,7 +260,7 @@ def test_context_fits_longest_prompt_plus_answer():
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
     from run_llm import MODELS
 
-    longest = {"qwen": 6341, "nuextract": 4277}  # measured: test set, 10 similar examples
+    longest = {"qwen": 7377, "nuextract": 4864}  # measured: test set, 10 nearest examples
     for name, prompt_tokens in longest.items():
         eng = MODELS[name]["engine"]
         assert eng["max_model_len"] >= prompt_tokens + eng["max_tokens"], name

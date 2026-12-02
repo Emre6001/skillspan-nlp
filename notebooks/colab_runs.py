@@ -94,7 +94,7 @@ run("scripts/run_finetune.py", "--model", "jobbert", "--mode", "curve", *extra)
 # Installing vLLM takes a few minutes. After installing, restart the session once if Colab asks.
 
 # %%
-subprocess.run(["pip", "install", "-q", "vllm"], check=True)
+subprocess.run(["pip", "install", "-q", "vllm==0.34.0"], check=True)
 
 # %%
 # Qwen3-4B validation sweep: zero-shot + {5, 10} examples x {random, similar}
@@ -102,6 +102,11 @@ run("scripts/run_llm.py", "--model", "qwen", "--split", "validation", "--k", "0"
 for k in ("5", "10"):
     for sel in ("random", "similar"):
         run("scripts/run_llm.py", "--model", "qwen", "--split", "validation", "--k", k, "--sel", sel)
+
+# %%
+# Added after the first five validation results (few-shot found skills in sentences without any):
+# the 10 most similar training sentences, with no fixed share of examples without skills
+run("scripts/run_llm.py", "--model", "qwen", "--split", "validation", "--k", "10", "--sel", "nearest")
 
 # %%
 # Pick the best few-shot setting on validation, then run test once (+ zero-shot on test)

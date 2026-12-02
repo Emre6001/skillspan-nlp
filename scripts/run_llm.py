@@ -52,7 +52,7 @@ def main():
     ap.add_argument("--model", choices=sorted(MODELS), required=True)
     ap.add_argument("--split", choices=["validation", "test", "test500"], required=True)
     ap.add_argument("--k", type=int, choices=[0, 5, 10], required=True)
-    ap.add_argument("--sel", choices=["random", "similar"], default="random")
+    ap.add_argument("--sel", choices=["random", "similar", "nearest"], default="random")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     cfg = MODELS[a.model]
@@ -68,7 +68,7 @@ def main():
         engine = llm.make_vllm_engine(cfg["model"], gpu_memory_utilization=0.85, **cfg["engine"])
 
     index = None
-    if a.k and a.sel == "similar":
+    if a.k and a.sel != "random":
         index = (llm.SimIndex(train, None, None)
                  if a.dry_run else llm.build_similarity_index(train))
         if a.dry_run:  # no embedding model in dry runs: fall back to random selection
