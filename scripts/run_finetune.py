@@ -41,7 +41,9 @@ if __name__ == "__main__":
     else:
         train, val, test = (load_split(s) for s in ("train", "validation", "test"))
         sizes = ex.CURVE_SIZES_TRIMMED if a.trimmed else ex.CURVE_SIZES
-        ckpt = Path(a.ckpt_root) if a.ckpt_root else (DRIVE_CKPT if DRIVE_CKPT.parent.exists() else ROOT / "checkpoints")
+        # only the full runs keep their model; grid and curve models are deleted, so they stay local
+        on_drive = a.mode == "full" and DRIVE_CKPT.parent.exists()
+        ckpt = Path(a.ckpt_root) if a.ckpt_root else (DRIVE_CKPT if on_drive else ROOT / "checkpoints")
 
     res = io.results_dir() / "metrics"
     grid_path = res / "finetune_grid.json"

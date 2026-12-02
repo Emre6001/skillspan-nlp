@@ -58,7 +58,13 @@ os.environ["SKILLSPAN_RESULTS"] = RESULTS
 
 
 def run(*args):
-    subprocess.run(["python", *args], check=True)
+    """Run a script and show its output live (errors included)."""
+    p = subprocess.Popen(["python", "-u", *args], stdout=subprocess.PIPE,
+                         stderr=subprocess.STDOUT, text=True)
+    for line in p.stdout:
+        print(line, end="", flush=True)
+    if p.wait() != 0:
+        raise RuntimeError(f"{args[0]} failed, see the output above")
 
 
 # %% [markdown]

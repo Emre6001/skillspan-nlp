@@ -54,3 +54,19 @@ def test_train_tiny_runs(tmp_path):
     assert r["best_epoch"] == 1 and r["train_seconds"] > 0
     preds = predict_tagger(r["out_dir"], fx)
     assert [len(p) for p in preds] == [len(s.tokens) for s in fx]
+
+
+@pytest.mark.slow
+def test_training_checkpoints_stay_out_of_out_dir(tmp_path, monkeypatch):
+    # out_dir may be on Google Drive, where deleted checkpoints fill the trash (and the quota)
+    import transformers
+
+    seen = []
+    real = transformers.TrainingArguments
+    monkeypatch.setattr(transformers, "TrainingArguments",
+                        lambda **kw: (seen.append(Path(kw["output_dir"])), real(**kw))[1])
+    fx = load_split("train", path=FIXTURE)
+    out = tmp_path / "out"
+    train_tagger(TINY, fx, fx, 5e-5, 1, 42, str(out))
+    assert out not in seen[0].parents
+    assert not seen[0].exists()  # cleaned up

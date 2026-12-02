@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 import shutil
+import tempfile
 import time
 from pathlib import Path
 
@@ -74,7 +75,8 @@ def train_tagger(model_name: str, train: list[Sentence], val: list[Sentence], lr
         model_name, num_labels=len(LABELS), ignore_mismatched_sizes=True,
         id2label=dict(enumerate(LABELS)), label2id=LABEL2ID,
     )
-    ckpt_dir = Path(out_dir) / "_checkpoints"
+    # local disk, not out_dir: on Google Drive, deleted checkpoints (~1.3 GB each) pile up in the trash
+    ckpt_dir = Path(tempfile.mkdtemp(prefix="skillspan_ckpt_"))
     args = TrainingArguments(
         output_dir=str(ckpt_dir),
         learning_rate=lr,
