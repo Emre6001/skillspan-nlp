@@ -1,0 +1,138 @@
+"""Fine-tuning BERT-style encoders for token classification (BIO tagging).
+
+Each word gets the label of its *first* sub-token; the other sub-tokens and the special
+tokens ([CLS], [SEP], padding) get -100, which the loss ignores. Words cut off by the
+128-sub-token limit are predicted as "O".
+"""
+
+from __future__ import annotations
+
+import math
+import shutil
+import time
+from pathlib import Path
+
+import numpy as np
+
+from .data import Sentence
+from .evaluate import score
+
+LABELS = ["O", "B-SKILL", "I-SKILL", "B-KNOW", "I-KNOW"]
+LABEL2ID = {l: i for i, l in enumerate(LABELS)}
+MAX_LENGTH = 128
+
+
+def align_labels(word_ids: list[int | None], word_tags: list[str]) -> list[int]:
+    """Sub-token label ids: first sub-token of each word gets its tag, the rest -100."""
+    out, prev = [], None
+    for w in word_ids:
+        if w is None or w == prev:
+            out.append(-100)
+        else:
+            out.append(LABEL2ID[word_tags[w]])
+        prev = w
+    return out
+
+
+def _encode(tokenizer, sents: list[Sentence]):
+    from datasets import Dataset
+
+    enc = tokenizer([s.tokens for s in sents], is_split_into_words=True,
+                    truncation=True, max_length=MAX_LENGTH)
+    enc["labels"] = [align_labels(enc.word_ids(i), s.tags) for i, s in enumerate(sents)]
+    return Dataset.from_dict(dict(enc))
+
+
+def _metrics(eval_pred) -> dict:
+    """Strict span F1 on the first-sub-token positions (the words BERT saw)."""
+    logits, labels = eval_pred
+    preds = logits.argmax(-1)
+    gold_tags, pred_tags = [], []
+    for p_row, l_row in zip(preds, labels):
+        keep = l_row != -100
+        gold_tags.append([LABELS[i] for i in l_row[keep]])
+        pred_tags.append([LABELS[i] for i in p_row[keep]])
+    return {"f1": score(gold_tags, pred_tags)["micro"]["f1"]}
+
+
+def train_tagger(model_name: str, train: list[Sentence], val: list[Sentence], lr: float,
+                 epochs: int, seed: int, out_dir: str, batch_size: int = 16) -> dict:
+    """Fine-tune with early stopping on validation strict F1; saves the best model to out_dir."""
+    from transformers import (AutoModelForTokenClassification, AutoTokenizer,
+                              DataCollatorForTokenClassification, EarlyStoppingCallback,
+                              Trainer, TrainingArguments, set_seed)
+
+    set_seed(seed)
+    tok = AutoTokenizer.from_pretrained(model_name)
+    model = AutoModelForTokenClassification.from_pretrained(
+        model_name, num_labels=len(LABELS), ignore_mismatched_sizes=True,
+        id2label=dict(enumerate(LABELS)), label2id=LABEL2ID,
+    )
+    ckpt_dir = Path(out_dir) / "_checkpoints"
+    args = TrainingArguments(
+        output_dir=str(ckpt_dir),
+        learning_rate=lr,
+        num_train_epochs=epochs,
+        per_device_train_batch_size=batch_size,
+        per_device_eval_batch_size=64,
+        weight_decay=0.01,
+        # 10% warmup, as an integer step count (works on transformers 4.x and 5.x)
+        warmup_steps=int(0.1 * math.ceil(len(train) / batch_size) * epochs),
+        eval_strategy="epoch",
+        save_strategy="epoch",
+        save_total_limit=2,
+        load_best_model_at_end=True,
+        metric_for_best_model="f1",
+        greater_is_better=True,
+        seed=seed,
+        report_to="none",
+        logging_strategy="epoch",
+    )
+    trainer = Trainer(
+        model=model,
+        args=args,
+        train_dataset=_encode(tok, train),
+        eval_dataset=_encode(tok, val),
+        data_collator=DataCollatorForTokenClassification(tok),
+        compute_metrics=_metrics,
+        callbacks=[EarlyStoppingCallback(early_stopping_patience=2)],
+    )
+    t0 = time.time()
+    trainer.train()
+    seconds = time.time() - t0
+
+    evals = [h for h in trainer.state.log_history if "eval_f1" in h]
+    best = max(evals, key=lambda h: h["eval_f1"])
+    trainer.save_model(out_dir)
+    tok.save_pretrained(out_dir)
+    shutil.rmtree(ckpt_dir, ignore_errors=True)
+    return {"best_val_f1": best["eval_f1"], "best_epoch": int(round(best["epoch"])),
+            "train_seconds": seconds, "out_dir": str(out_dir)}
+
+
+def predict_tagger(model_dir: str, sents: list[Sentence], batch_size: int = 32) -> list[list[str]]:
+    """Word-level tags for each sentence; words beyond the sub-token limit get "O"."""
+    import torch
+    from transformers import AutoModelForTokenClassification, AutoTokenizer
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    tok = AutoTokenizer.from_pretrained(model_dir)
+    model = AutoModelForTokenClassification.from_pretrained(model_dir).to(device).eval()
+    id2label = model.config.id2label
+    out: list[list[str]] = []
+    for b in range(0, len(sents), batch_size):
+        batch = sents[b : b + batch_size]
+        enc = tok([s.tokens for s in batch], is_split_into_words=True, truncation=True,
+                  max_length=MAX_LENGTH, padding=True, return_tensors="pt")
+        with torch.no_grad():
+            logits = model(**{k: v.to(device) for k, v in enc.items()}).logits
+        pred_ids = logits.argmax(-1).cpu().numpy()
+        for i, s in enumerate(batch):
+            tags = ["O"] * len(s.tokens)
+            prev = None
+            for pos, w in enumerate(enc.word_ids(i)):
+                if w is not None and w != prev:
+                    tags[w] = id2label[int(pred_ids[i, pos])]
+                prev = w
+            out.append(tags)
+    return out

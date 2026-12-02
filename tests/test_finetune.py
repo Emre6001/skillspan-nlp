@@ -1,0 +1,56 @@
+from pathlib import Path
+
+import pytest
+
+from skillspan_nlp.data import Sentence, load_split
+from skillspan_nlp.finetune import LABELS, align_labels, predict_tagger, train_tagger
+
+FIXTURE = str(Path(__file__).parent / "fixtures" / "mini_skillspan.jsonl")
+TINY = "hf-internal-testing/tiny-random-bert"
+
+
+def test_labels_order():
+    assert LABELS == ["O", "B-SKILL", "I-SKILL", "B-KNOW", "I-KNOW"]
+
+
+def test_align_first_subtoken_only():
+    assert align_labels([None, 0, 0, 1, None], ["B-SKILL", "O"]) == [-100, 1, -100, 0, -100]
+
+
+def test_align_words_missing_after_truncation():
+    # word 2 was truncated away: it simply has no position
+    assert align_labels([None, 0, 1, None], ["B-KNOW", "I-KNOW", "O"]) == [-100, 3, 4, -100]
+
+
+@pytest.fixture(scope="module")
+def tiny_dir(tmp_path_factory):
+    from transformers import AutoModelForTokenClassification, AutoTokenizer
+
+    d = tmp_path_factory.mktemp("tiny")
+    tok = AutoTokenizer.from_pretrained(TINY)
+    model = AutoModelForTokenClassification.from_pretrained(
+        TINY, num_labels=len(LABELS), ignore_mismatched_sizes=True,
+        id2label=dict(enumerate(LABELS)), label2id={l: i for i, l in enumerate(LABELS)},
+    )
+    tok.save_pretrained(d)
+    model.save_pretrained(d)
+    return str(d)
+
+
+@pytest.mark.slow
+def test_predict_length_matches_words_even_when_truncated(tiny_dir):  # Review Focus 2
+    long = Sentence(0, 0, ["word"] * 300, ["O"] * 300, "tech")
+    short = Sentence(0, 1, ["Python", "rocks"], ["B-KNOW", "O"], "tech")
+    out = predict_tagger(tiny_dir, [long, short])
+    assert len(out[0]) == 300 and set(out[0][200:]) == {"O"}
+    assert len(out[1]) == 2 and all(t in LABELS for t in out[1])
+
+
+@pytest.mark.slow
+def test_train_tiny_runs(tmp_path):
+    fx = load_split("train", path=FIXTURE)
+    r = train_tagger(TINY, fx, fx, 5e-5, 1, 42, str(tmp_path / "out"))
+    assert 0.0 <= r["best_val_f1"] <= 1.0
+    assert r["best_epoch"] == 1 and r["train_seconds"] > 0
+    preds = predict_tagger(r["out_dir"], fx)
+    assert [len(p) for p in preds] == [len(s.tokens) for s in fx]
