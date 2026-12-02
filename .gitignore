@@ -1,0 +1,17 @@
+# course materials are not ours to redistribute
+NLP Course/
+# internal planning + executor scratch
+docs/superpowers/
+.superpowers/
+# secrets / env
+.env
+.venv/
+# heavy artifacts
+checkpoints/
+*.pt
+*.safetensors
+# python / notebooks
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
