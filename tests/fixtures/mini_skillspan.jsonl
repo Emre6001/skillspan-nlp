@@ -1,0 +1,6 @@
+{"idx": 0, "tokens": ["Experience", "with", "machine", "learning", "and", "Python", "."], "tags_skill": ["O", "O", "O", "O", "O", "O", "O"], "tags_knowledge": ["O", "O", "B", "I", "O", "B", "O"], "source": "tech"}
+{"idx": 0, "tokens": ["You", "communicate", "efficiently", "with", "people", "."], "tags_skill": ["O", "B", "I", "I", "I", "O"], "tags_knowledge": ["O", "O", "O", "O", "O", "O"], "source": "tech"}
+{"idx": 0, "tokens": ["We", "offer", "a", "great", "salary", "."], "tags_skill": ["O", "O", "O", "O", "O", "O"], "tags_knowledge": ["O", "O", "O", "O", "O", "O"], "source": "tech"}
+{"idx": 1, "tokens": ["Manage", "SQL", "databases", "daily", "."], "tags_skill": ["B", "I", "I", "O", "O"], "tags_knowledge": ["O", "B", "O", "O", "O"], "source": "house"}
+{"idx": 1, "tokens": ["Knowledge", "of", "Python", "is", "a", "plus", "."], "tags_skill": ["O", "O", "O", "O", "O", "O", "O"], "tags_knowledge": ["O", "O", "B", "O", "O", "O", "O"], "source": "house"}
+{"idx": 1, "tokens": ["we", "OFFER", "a", "great", "salary", "."], "tags_skill": ["O", "O", "O", "O", "O", "O"], "tags_knowledge": ["O", "O", "O", "O", "O", "O"], "source": "house"}

@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skillspan_nlp"
+version = "0.1.0"
+description = "Skill extraction from job ads: fine-tuned small models vs prompted LLMs (SkillSpan)"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = [
+  "datasets>=3.0",
+  "seqeval>=1.2",
+  "sklearn-crfsuite>=0.5",
+  "spacy>=3.7",
+  "numpy",
+  "pandas",
+  "matplotlib",
+  "seaborn",
+  "transformers>=4.45",
+  "torch",
+  "accelerate",
+  "sentence-transformers>=3.0",
+]
+
+[project.optional-dependencies]
+llm = ["vllm"]
+gliner = ["gliner2"]
+explain = ["captum", "umap-learn"]
+agent = ["langgraph", "gradio"]
+dev = ["pytest", "jupytext", "nbconvert", "ipykernel"]
+
+[tool.setuptools]
+packages = ["skillspan_nlp"]
+
+[tool.pytest.ini_options]
+markers = ["slow: downloads a tiny model or trains (CPU, <1 min)"]
+addopts = "-m 'not slow'"

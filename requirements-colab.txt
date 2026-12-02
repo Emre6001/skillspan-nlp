@@ -1,0 +1,2 @@
+# Installed on top of Colab's preinstalled torch/transformers.
+-e .[llm,gliner,explain]
