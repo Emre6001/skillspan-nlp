@@ -22,6 +22,12 @@ LABEL2ID = {l: i for i, l in enumerate(LABELS)}
 MAX_LENGTH = 128
 
 
+def _has_cuda() -> bool:
+    import torch
+
+    return torch.cuda.is_available()
+
+
 def align_labels(word_ids: list[int | None], word_tags: list[str]) -> list[int]:
     """Sub-token label ids: first sub-token of each word gets its tag, the rest -100."""
     out, prev = [], None
@@ -86,6 +92,7 @@ def train_tagger(model_name: str, train: list[Sentence], val: list[Sentence], lr
         greater_is_better=True,
         seed=seed,
         report_to="none",
+        fp16=_has_cuda(),  # mixed precision on GPU: ~2x faster on a T4
         logging_strategy="epoch",
     )
     trainer = Trainer(

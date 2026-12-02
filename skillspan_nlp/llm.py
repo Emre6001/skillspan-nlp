@@ -228,13 +228,20 @@ def run_llm(sents: list[Sentence], examples_fn: Callable[[Sentence], list[Senten
                                        "n_halluc": halluc, "parse_ok": p is not None})
 
 
+def vllm_dtype(capability: tuple[int, int]) -> str:
+    """GPUs before compute capability 8.0 (e.g. T4) have no bfloat16: use float16 there."""
+    return "half" if capability < (8, 0) else "auto"
+
+
 def make_vllm_engine(model: str, temperature: float = 0.0, max_tokens: int = 256,
                      guided_json: bool = True, chat_template_kwargs: dict | None = None,
                      **llm_kwargs) -> Engine:
     """vLLM chat engine (GPU only). JSON-constrained decoding when guided_json is True
     (our list schema; turn it off for NuExtract, which has its own output format)."""
+    import torch
     from vllm import LLM, SamplingParams
 
+    llm_kwargs.setdefault("dtype", vllm_dtype(torch.cuda.get_device_capability()))
     llm = LLM(model=model, **llm_kwargs)
     kw = {}
     if guided_json:

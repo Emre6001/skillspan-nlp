@@ -182,3 +182,11 @@ def test_run_llm_custom_build_and_parse(tmp_path):
             build_fn=build_nuextract_messages, parse_fn=parse_nuextract)
     row = io.read_jsonl(tmp_path / "p.jsonl")[0]
     assert row["tags"] == ["O", "O", "O", "O", "O", "B-KNOW", "O"] and row["parse_ok"]
+
+
+def test_vllm_dtype_by_compute_capability():
+    from skillspan_nlp.llm import vllm_dtype
+
+    assert vllm_dtype((7, 5)) == "half"  # T4: no bfloat16
+    assert vllm_dtype((8, 9)) == "auto"  # L4
+    assert vllm_dtype((8, 0)) == "auto"  # A100
