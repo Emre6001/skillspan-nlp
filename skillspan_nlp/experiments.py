@@ -24,6 +24,15 @@ SMALL_SEEDS = [13, 42, 2027]
 SMALL_MAX = 500
 
 
+def _gpu_name() -> str:
+    try:
+        import torch
+
+        return torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"
+    except Exception:
+        return "unknown"
+
+
 def _load_rows(path) -> list[dict]:
     return io.read_json(path) if Path(path).exists() else []
 
@@ -60,7 +69,7 @@ def run_full(model_key: str, lr: float, train, val, test, ckpt_root,
     """Retrain with the chosen lr, keep the checkpoint, write val/test predictions + metrics."""
     out_dir = Path(ckpt_root) / f"{model_key}_best"
     r = train_fn(MODELS[model_key], train, val, lr, MAX_EPOCHS, FULL_SEED, str(out_dir))
-    metrics = {"lr": lr, "seed": FULL_SEED, **{k: r[k] for k in ("best_val_f1", "best_epoch", "train_seconds")},
+    metrics = {"lr": lr, "seed": FULL_SEED, "gpu": _gpu_name(), **{k: r[k] for k in ("best_val_f1", "best_epoch", "train_seconds")},
                "checkpoint": str(out_dir)}
     for name, sents in (("validation", val), ("test", test)):
         preds = predict_fn(str(out_dir), sents)

@@ -34,6 +34,15 @@ MODELS = {
 }
 
 
+def gpu_name() -> str:
+    try:
+        import torch
+
+        return torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"
+    except Exception:
+        return "unknown"
+
+
 def method_name(model, k, sel):
     return f"{model}_k{k}_{sel if k else 'none'}"
 
@@ -79,7 +88,7 @@ def main():
            "strict": score(gold, preds), "partial": score(gold, preds, mode="partial"),
            "parse_ok_rate": sum(r["parse_ok"] for r in rows.values()) / len(rows),
            "hallucinated_spans": sum(r.get("n_halluc", 0) for r in rows.values()),
-           "seconds_this_run": seconds}
+           "seconds_this_run": seconds, "gpu": gpu_name()}
     mpath = io.results_dir() / "metrics" / "llm_runs.json"
     allm = io.read_json(mpath) if mpath.exists() else {}
     allm[f"{name}__{a.split}"] = res
