@@ -83,6 +83,44 @@ extra = ["--trimmed"] if TRIMMED else []
 run("scripts/run_finetune.py", "--model", "bert", "--mode", "curve", *extra)
 run("scripts/run_finetune.py", "--model", "jobbert", "--mode", "curve", *extra)
 
+# %% [markdown]
+# ## LLMs (Task 9) — needs an **L4 or A100** runtime (Runtime → Change runtime type)
+# Installing vLLM takes a few minutes. After installing, restart the session once if Colab asks.
+
+# %%
+subprocess.run(["pip", "install", "-q", "vllm"], check=True)
+
+# %%
+# Qwen3-4B validation sweep: zero-shot + {5, 10} examples x {random, similar}
+run("scripts/run_llm.py", "--model", "qwen", "--split", "validation", "--k", "0")
+for k in ("5", "10"):
+    for sel in ("random", "similar"):
+        run("scripts/run_llm.py", "--model", "qwen", "--split", "validation", "--k", k, "--sel", sel)
+
+# %%
+# Pick the best few-shot setting on validation, then run test once (+ zero-shot on test)
+import json
+
+runs = json.load(open(f"{RESULTS}/metrics/llm_runs.json"))
+fewshot = {k: v for k, v in runs.items() if k.startswith("qwen_k") and "k0_" not in k and k.endswith("__validation")}
+best_name = max(fewshot, key=lambda k: fewshot[k]["strict"]["micro"]["f1"])
+BEST_K, BEST_SEL = str(fewshot[best_name]["k"]), fewshot[best_name]["sel"]
+print("best few-shot setting:", best_name, BEST_K, BEST_SEL)
+
+run("scripts/run_llm.py", "--model", "qwen", "--split", "test", "--k", BEST_K, "--sel", BEST_SEL)
+run("scripts/run_llm.py", "--model", "qwen", "--split", "test", "--k", "0")
+
+# %%
+# NuExtract3 (extraction specialist): best setting on validation (check), then test
+run("scripts/run_llm.py", "--model", "nuextract", "--split", "validation", "--k", BEST_K, "--sel", BEST_SEL)
+run("scripts/run_llm.py", "--model", "nuextract", "--split", "test", "--k", BEST_K, "--sel", BEST_SEL)
+
+# %%
+# Optional (A100, only if ahead of schedule): gpt-oss-20b on 500 test sentences
+RUN_GPTOSS = False
+if RUN_GPTOSS:
+    run("scripts/run_llm.py", "--model", "gptoss", "--split", "test500", "--k", BEST_K, "--sel", BEST_SEL)
+
 # %%
 # Download the results folder as a zip (unzip it over the local project's results/)
 from google.colab import files

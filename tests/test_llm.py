@@ -147,3 +147,38 @@ def test_run_llm_retries_once_then_empty(tmp_path):
     run_llm(sents, lambda s: [], tmp_path / "p.jsonl", engine=eng)
     row = io.read_jsonl(tmp_path / "p.jsonl")[0]
     assert row["parse_ok"] is False and row["tags"] == ["O"] * 7 and len(eng.seen) == 2
+
+
+# --- NuExtract3 (extraction specialist) ---
+
+from skillspan_nlp.llm import NUEXTRACT_TEMPLATE, build_nuextract_messages, parse_nuextract
+
+
+def test_nuextract_template_shape():
+    assert json.loads(NUEXTRACT_TEMPLATE) == {"skills": ["verbatim-string"], "knowledge": ["verbatim-string"]}
+
+
+def test_build_nuextract_messages_examples_as_developer():
+    tr = load_split("train", path=FIXTURE)
+    msgs = build_nuextract_messages(["We", "need", "Python"], [tr[0]])
+    assert [m["role"] for m in msgs] == ["developer", "user"]
+    ex_in, ex_out = msgs[0]["content"]
+    assert ex_in["text"] == " ".join(tr[0].tokens)
+    assert json.loads(ex_out["text"]) == {"skills": [], "knowledge": ["machine learning", "Python"]}
+    assert msgs[1]["content"] == [{"type": "text", "text": "We need Python"}]
+
+
+def test_parse_nuextract():
+    out = parse_nuextract('{"skills": ["communicate efficiently"], "knowledge": ["SQL", null]}')
+    assert out == [{"text": "communicate efficiently", "type": "SKILL"}, {"text": "SQL", "type": "KNOWLEDGE"}]
+    assert parse_nuextract('{"skills": null, "knowledge": []}') == []
+    assert parse_nuextract("nope") is None
+
+
+def test_run_llm_custom_build_and_parse(tmp_path):
+    sents = load_split("train", path=FIXTURE)[:1]
+    eng = FakeEngine(['{"skills": [], "knowledge": ["Python"]}'])
+    run_llm(sents, lambda s: [], tmp_path / "p.jsonl", engine=eng,
+            build_fn=build_nuextract_messages, parse_fn=parse_nuextract)
+    row = io.read_jsonl(tmp_path / "p.jsonl")[0]
+    assert row["tags"] == ["O", "O", "O", "O", "O", "B-KNOW", "O"] and row["parse_ok"]

@@ -153,25 +153,75 @@ def select_examples(query: Sentence, pool: list[Sentence], k: int, strategy: str
     raise ValueError(f"unknown strategy {strategy!r}")
 
 
+# --- NuExtract3: an LLM fine-tuned for template-based extraction -------------------------
+
+NUEXTRACT_TEMPLATE = json.dumps({"skills": ["verbatim-string"], "knowledge": ["verbatim-string"]})
+NUEXTRACT_INSTRUCTIONS = (
+    "skills: abilities, competences or tasks a person can perform (often verb phrases or soft "
+    "skills), copied exactly from the sentence. knowledge: tools, technologies, programming "
+    "languages, frameworks, fields, domains or certifications, copied exactly. Spans must not "
+    "overlap. Most job-ad sentences contain neither: then return empty lists."
+)
+
+
+def _nuextract_answer(s: Sentence) -> str:
+    items = gold_items(s)
+    return json.dumps({"skills": [i["text"] for i in items if i["type"] == "SKILL"],
+                       "knowledge": [i["text"] for i in items if i["type"] == "KNOWLEDGE"]},
+                      ensure_ascii=False)
+
+
+def build_nuextract_messages(tokens: list[str], examples: list[Sentence]) -> list[dict]:
+    """NuExtract3 format: each example is a developer message [input, expected output];
+    the template and instructions go in chat_template_kwargs (see make_vllm_engine)."""
+    msgs = [{"role": "developer", "content": [
+        {"type": "text", "text": " ".join(ex.tokens)},
+        {"type": "text", "text": _nuextract_answer(ex)},
+    ]} for ex in examples]
+    msgs.append({"role": "user", "content": [{"type": "text", "text": " ".join(tokens)}]})
+    return msgs
+
+
+def parse_nuextract(text: str) -> list[dict] | None:
+    """{"skills": [...], "knowledge": [...]} -> our item list. None if no JSON object."""
+    dec = json.JSONDecoder()
+    for m in re.finditer(r"\{", text):
+        try:
+            obj, _ = dec.raw_decode(text[m.start():])
+        except json.JSONDecodeError:
+            continue
+        if isinstance(obj, dict):
+            out = []
+            for key, typ in (("skills", "SKILL"), ("knowledge", "KNOWLEDGE")):
+                for t in obj.get(key) or []:
+                    if isinstance(t, str) and t.strip():
+                        out.append({"text": t, "type": typ})
+            return out
+    return None
+
+
+NUEXTRACT_CHAT_KWARGS = {"template": NUEXTRACT_TEMPLATE, "instructions": NUEXTRACT_INSTRUCTIONS,
+                         "enable_thinking": False}
+
 Engine = Callable[[list[list[dict]]], list[str]]
 
 
 def run_llm(sents: list[Sentence], examples_fn: Callable[[Sentence], list[Sentence]], out_path,
-            engine: Engine, batch_size: int = 256) -> None:
+            engine: Engine, batch_size: int = 256, build_fn=build_messages, parse_fn=parse_output) -> None:
     """Prompt the engine for each sentence not yet in out_path; append one row per sentence.
     Unparseable answers are retried once, then counted as empty (all "O")."""
     done = io.done_ids(out_path)
     todo = [s for s in sents if s.sent_id not in done]
     for b in range(0, len(todo), batch_size):
         batch = todo[b:b + batch_size]
-        msgs = [build_messages(s.tokens, examples_fn(s)) for s in batch]
+        msgs = [build_fn(s.tokens, examples_fn(s)) for s in batch]
         raw = engine(msgs)
-        parsed = [parse_output(r) for r in raw]
+        parsed = [parse_fn(r) for r in raw]
         retry = [i for i, p in enumerate(parsed) if p is None]
         if retry:
             again = engine([msgs[i] for i in retry])
             for i, r in zip(retry, again):
-                raw[i], parsed[i] = r, parse_output(r)
+                raw[i], parsed[i] = r, parse_fn(r)
         for s, r, p in zip(batch, raw, parsed):
             tags, halluc = spans_to_bio(s.tokens, p) if p is not None else (["O"] * len(s.tokens), 0)
             io.append_jsonl(out_path, {"sent_id": s.sent_id, "raw": r, "items": p or [], "tags": tags,
@@ -179,8 +229,10 @@ def run_llm(sents: list[Sentence], examples_fn: Callable[[Sentence], list[Senten
 
 
 def make_vllm_engine(model: str, temperature: float = 0.0, max_tokens: int = 256,
-                     guided_json: bool = True, **llm_kwargs) -> Engine:
-    """vLLM chat engine (GPU only). JSON-constrained decoding when guided_json is True."""
+                     guided_json: bool = True, chat_template_kwargs: dict | None = None,
+                     **llm_kwargs) -> Engine:
+    """vLLM chat engine (GPU only). JSON-constrained decoding when guided_json is True
+    (our list schema; turn it off for NuExtract, which has its own output format)."""
     from vllm import LLM, SamplingParams
 
     llm = LLM(model=model, **llm_kwargs)
@@ -195,7 +247,7 @@ def make_vllm_engine(model: str, temperature: float = 0.0, max_tokens: int = 256
     params = SamplingParams(temperature=temperature, max_tokens=max_tokens, **kw)
 
     def engine(batch: list[list[dict]]) -> list[str]:
-        outs = llm.chat(batch, params, use_tqdm=False)
+        outs = llm.chat(batch, params, use_tqdm=False, chat_template_kwargs=chat_template_kwargs)
         return [o.outputs[0].text for o in outs]
 
     return engine
