@@ -1,4 +1,6 @@
 import json
+import sys
+import types
 from pathlib import Path
 
 import numpy as np
@@ -9,6 +11,7 @@ from skillspan_nlp.data import Sentence, load_split
 from skillspan_nlp.llm import (
     SimIndex,
     build_messages,
+    build_similarity_index,
     parse_output,
     run_llm,
     select_examples,
@@ -130,6 +133,44 @@ def test_select_examples_keeps_train_sentence_with_same_id_as_test_query():
     assert select_examples(query, tr, k=1, strategy="similar", seed=42, index=index) == [pool[2]]
     # a query from train itself is still never its own example
     assert pool[2] not in select_examples(pool[2], tr, k=len(pool), strategy="similar", seed=42, index=index)
+
+
+def _has_span(s):
+    return any(t != "O" for t in s.tags)
+
+
+def test_select_examples_random_one_in_five_has_no_spans():
+    tr = load_split("train", path=FIXTURE)  # sentences 2 and 5 have no spans
+    query = Sentence(5, 99, ["anything"], ["O"], "tech")
+    orders = set()
+    for seed in range(20):
+        ex = select_examples(query, tr, k=5, strategy="random", seed=seed)
+        assert [_has_span(e) for e in ex].count(False) == 1 and len(ex) == 5
+        orders.add([_has_span(e) for e in ex].index(False))
+    assert len(orders) > 1  # the "[]" example is not always in the same place
+
+
+def test_select_examples_similar_one_in_five_has_no_spans():
+    tr = load_split("train", path=FIXTURE)
+    sims = np.array([[0.1, 0.2, 0.3, 0.4, 0.5, 0.6]], dtype=np.float32)  # sentence 5 is the most similar
+    index = SimIndex(tr, np.eye(6, dtype=np.float32), embed=lambda texts: sims)
+    query = Sentence(5, 99, ["anything"], ["O"], "tech")
+    ids = lambda k: [e.sent_id for e in select_examples(query, tr, k, "similar", 42, index)]  # noqa: E731
+    assert ids(5) == [5, 4, 3, 1, 0]  # best 4 with spans + best 1 without, most similar first
+    assert ids(2) == [4, 3]
+
+
+def test_similarity_index_keeps_sentences_without_spans(monkeypatch):
+    class FakeST:  # avoids downloading the embedding model
+        def __init__(self, name):
+            pass
+
+        def encode(self, texts, **kw):
+            return np.ones((len(texts), 2), dtype=np.float32)
+
+    monkeypatch.setitem(sys.modules, "sentence_transformers", types.SimpleNamespace(SentenceTransformer=FakeST))
+    index = build_similarity_index(load_split("train", path=FIXTURE))
+    assert [s.sent_id for s in index.sents] == [0, 1, 2, 3, 4, 5] and len(index.emb) == 6
 
 
 # --- running with a fake engine (Review Focus 5) ---

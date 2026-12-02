@@ -126,30 +126,44 @@ class SimIndex:
 
 def build_similarity_index(pool: list[Sentence],
                            model: str = "sentence-transformers/all-MiniLM-L6-v2") -> SimIndex:
-    """MiniLM embeddings of the pool sentences (those with at least one span)."""
+    """MiniLM embeddings of the pool sentences (with and without spans)."""
     from sentence_transformers import SentenceTransformer
 
     st = SentenceTransformer(model)
-    pool = [s for s in pool if any(t != "O" for t in s.tags)]
     embed = lambda texts: st.encode(texts, normalize_embeddings=True, convert_to_numpy=True)  # noqa: E731
     return SimIndex(pool, embed([" ".join(s.tokens) for s in pool]), embed)
 
 
+def _has_span(s: Sentence) -> bool:
+    return any(t != "O" for t in s.tags)
+
+
 def select_examples(query: Sentence, pool: list[Sentence], k: int, strategy: str, seed: int,
                     index: SimIndex | None = None) -> list[Sentence]:
-    """k few-shot examples from the training pool (only sentences with spans, never the query)."""
+    """k few-shot examples from the training pool, never the query itself.
+
+    One in five has no spans, so the model also sees the answer "no skills here" (67% of the
+    training sentences have none); the others have at least one span."""
     if k == 0:
         return []
+    n_empty = k // 5
     if strategy == "random":
-        cands = [s for s in pool if any(t != "O" for t in s.tags) and s != query]
+        cands = [s for s in pool if _has_span(s) and s != query]
+        empty = [s for s in pool if not _has_span(s) and s != query]
         rng = random.Random(f"{seed}-{query.sent_id}")
-        return rng.sample(cands, min(k, len(cands)))
+        chosen = (rng.sample(cands, min(k - n_empty, len(cands)))
+                  + rng.sample(empty, min(n_empty, len(empty))))
+        rng.shuffle(chosen)
+        return chosen
     if strategy == "similar":
         if index is None:
             raise ValueError("strategy='similar' needs an index")
         sims = index.emb @ index.embed([" ".join(query.tokens)])[0]
         order = [i for i in np.argsort(-sims) if index.sents[i] != query]
-        return [index.sents[i] for i in order[:k]]
+        with_spans = [i for i in order if _has_span(index.sents[i])][:k - n_empty]
+        empty = [i for i in order if not _has_span(index.sents[i])][:n_empty]
+        keep = {*with_spans, *empty}
+        return [index.sents[i] for i in order if i in keep]  # most similar first
     raise ValueError(f"unknown strategy {strategy!r}")
 
 

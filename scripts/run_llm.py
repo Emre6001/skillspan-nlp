@@ -26,7 +26,7 @@ MODELS = {
     "qwen": dict(model="Qwen/Qwen3-4B-Instruct-2507", build=llm.build_messages, parse=llm.parse_output,
                  engine=dict(guided_json=True, max_tokens=256, max_model_len=4096)),
     "nuextract": dict(model="numind/NuExtract3", build=llm.build_nuextract_messages, parse=llm.parse_nuextract,
-                      engine=dict(guided_json=False, max_tokens=256, max_model_len=4096, temperature=0.2,
+                      engine=dict(guided_json=False, max_tokens=256, max_model_len=4096,
                                   trust_remote_code=True, chat_template_kwargs=llm.NUEXTRACT_CHAT_KWARGS,
                                   limit_mm_per_prompt={"image": 0, "video": 0})),
     "gptoss": dict(model="openai/gpt-oss-20b", build=llm.build_messages, parse=llm.parse_output,
@@ -69,7 +69,7 @@ def main():
 
     index = None
     if a.k and a.sel == "similar":
-        index = (llm.SimIndex([s for s in train if any(t != "O" for t in s.tags)], None, None)
+        index = (llm.SimIndex(train, None, None)
                  if a.dry_run else llm.build_similarity_index(train))
         if a.dry_run:  # no embedding model in dry runs: fall back to random selection
             a.sel = "random"
