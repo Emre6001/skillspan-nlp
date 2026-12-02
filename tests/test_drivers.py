@@ -11,8 +11,8 @@ class FakeTrain:
     def __init__(self):
         self.calls = []
 
-    def __call__(self, model_name, train, val, lr, epochs, seed, out_dir):
-        self.calls.append({"model": model_name, "lr": lr, "seed": seed, "n_train": len(train),
+    def __call__(self, model_name, train, val, lr, epochs, seed, out_dir, min_steps=0):
+        self.calls.append({"model": model_name, "lr": lr, "seed": seed, "n_train": len(train), "min_steps": min_steps,
                            "train_ids": [s.sent_id for s in train]})
         Path(out_dir).mkdir(parents=True, exist_ok=True)
         return {"best_val_f1": lr * 1000, "best_epoch": 2, "train_seconds": 1.0, "out_dir": out_dir}
@@ -80,3 +80,13 @@ def test_curve_resumes_and_same_subsets_across_models(tmp_path):  # Review Focus
     assert again.calls == []
     rows = io.read_json(p)
     assert len(rows) == 6 and {"model", "size", "seed", "val_f1", "test_f1_strict", "test_f1_partial"} <= set(rows[0])
+
+
+def test_only_the_curve_asks_for_minimum_steps(tmp_path):
+    tr, va, te = data()
+    curve, grid = FakeTrain(), FakeTrain()
+    run_curve("bert", 5e-5, tr, va, te, tmp_path / "c.json", tmp_path / "ck", sizes=[3],
+              train_fn=curve, predict_fn=fake_predict)
+    run_grid("bert", tr, va, tmp_path / "g.json", tmp_path / "ck", train_fn=grid)
+    assert {c["min_steps"] for c in curve.calls} == {300}
+    assert {c["min_steps"] for c in grid.calls} == {0}

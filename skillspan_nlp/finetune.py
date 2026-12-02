@@ -41,6 +41,11 @@ def align_labels(word_ids: list[int | None], word_tags: list[str]) -> list[int]:
     return out
 
 
+def lengthened_steps(n_train: int, batch_size: int, epochs: int, min_steps: int) -> int | None:
+    """min_steps if `epochs` epochs would give fewer training steps than that, else None."""
+    return min_steps if math.ceil(n_train / batch_size) * epochs < min_steps else None
+
+
 def _encode(tokenizer, sents: list[Sentence]):
     from datasets import Dataset
 
@@ -63,8 +68,12 @@ def _metrics(eval_pred) -> dict:
 
 
 def train_tagger(model_name: str, train: list[Sentence], val: list[Sentence], lr: float,
-                 epochs: int, seed: int, out_dir: str, batch_size: int = 16) -> dict:
-    """Fine-tune with early stopping on validation strict F1; saves the best model to out_dir."""
+                 epochs: int, seed: int, out_dir: str, batch_size: int = 16, min_steps: int = 0) -> dict:
+    """Fine-tune with early stopping on validation strict F1; saves the best model to out_dir.
+
+    Small training sets give very few steps in `epochs` epochs (100 sentences: 35). If that is
+    below min_steps, train for min_steps instead, with `epochs` evenly spaced validation checks
+    and no early stopping. The best check is still the model that is kept."""
     from transformers import (AutoModelForTokenClassification, AutoTokenizer,
                               DataCollatorForTokenClassification, EarlyStoppingCallback,
                               Trainer, TrainingArguments, set_seed)
@@ -77,17 +86,23 @@ def train_tagger(model_name: str, train: list[Sentence], val: list[Sentence], lr
     )
     # local disk, not out_dir: on Google Drive, deleted checkpoints (~1.3 GB each) pile up in the trash
     ckpt_dir = Path(tempfile.mkdtemp(prefix="skillspan_ckpt_"))
+    long_steps = lengthened_steps(len(train), batch_size, epochs, min_steps)
+    total_steps = long_steps or math.ceil(len(train) / batch_size) * epochs
+    if long_steps:
+        every = max(1, long_steps // epochs)
+        schedule = dict(max_steps=long_steps, eval_strategy="steps", eval_steps=every,
+                        save_strategy="steps", save_steps=every)
+    else:
+        schedule = dict(num_train_epochs=epochs, eval_strategy="epoch", save_strategy="epoch")
     args = TrainingArguments(
         output_dir=str(ckpt_dir),
         learning_rate=lr,
-        num_train_epochs=epochs,
         per_device_train_batch_size=batch_size,
         per_device_eval_batch_size=64,
         weight_decay=0.01,
         # 10% warmup, as an integer step count (works on transformers 4.x and 5.x)
-        warmup_steps=int(0.1 * math.ceil(len(train) / batch_size) * epochs),
-        eval_strategy="epoch",
-        save_strategy="epoch",
+        warmup_steps=int(0.1 * total_steps),
+        **schedule,
         save_total_limit=2,
         load_best_model_at_end=True,
         metric_for_best_model="f1",
@@ -104,7 +119,7 @@ def train_tagger(model_name: str, train: list[Sentence], val: list[Sentence], lr
         eval_dataset=_encode(tok, val),
         data_collator=DataCollatorForTokenClassification(tok),
         compute_metrics=_metrics,
-        callbacks=[EarlyStoppingCallback(early_stopping_patience=2)],
+        callbacks=[] if long_steps else [EarlyStoppingCallback(early_stopping_patience=2)],
     )
     t0 = time.time()
     trainer.train()

@@ -22,6 +22,7 @@ CURVE_SIZES = [100, 250, 500, 1000, 2000, 4800]
 CURVE_SIZES_TRIMMED = [100, 500, 1000, 4800]
 SMALL_SEEDS = [13, 42, 2027]
 SMALL_MAX = 500
+CURVE_MIN_STEPS = 300  # lengthens sizes 100/250/500 only (5 epochs there is 35/80/160 steps)
 
 
 def _gpu_name() -> str:
@@ -97,9 +98,10 @@ def run_curve(model_key: str, lr: float, train, val, test, json_path, ckpt_root,
         if (model_key, size, seed) in done:
             continue
         out_dir = Path(ckpt_root) / f"curve_{model_key}_{size}_{seed}"
-        r = train_fn(MODELS[model_key], subsample(train, size, seed), val, lr, MAX_EPOCHS, seed, str(out_dir))
+        r = train_fn(MODELS[model_key], subsample(train, size, seed), val, lr, MAX_EPOCHS, seed, str(out_dir),
+                     min_steps=CURVE_MIN_STEPS)
         m = _evaluate(test, predict_fn(str(out_dir), test))
-        rows.append({"model": model_key, "size": size, "seed": seed, "lr": lr,
+        rows.append({"model": model_key, "size": size, "seed": seed, "lr": lr, "min_steps": CURVE_MIN_STEPS,
                      "val_f1": r["best_val_f1"], "train_seconds": r["train_seconds"],
                      "test_f1_strict": m["strict"]["micro"]["f1"],
                      "test_f1_partial": m["partial"]["micro"]["f1"]})

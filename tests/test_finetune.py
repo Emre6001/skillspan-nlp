@@ -70,3 +70,33 @@ def test_training_checkpoints_stay_out_of_out_dir(tmp_path, monkeypatch):
     train_tagger(TINY, fx, fx, 5e-5, 1, 42, str(out))
     assert out not in seen[0].parents
     assert not seen[0].exists()  # cleaned up
+
+
+def test_lengthened_steps():
+    from skillspan_nlp.finetune import lengthened_steps
+
+    # 5 epochs of batch 16: 100 -> 35 steps, 250 -> 80, 500 -> 160, 1000 -> 315, 4800 -> 1500
+    assert [lengthened_steps(n, 16, 5, 300) for n in (100, 250, 500)] == [300, 300, 300]
+    assert [lengthened_steps(n, 16, 5, 300) for n in (1000, 2000, 4800)] == [None, None, None]
+    assert lengthened_steps(100, 16, 5, 0) is None  # grid and full runs: unchanged
+
+
+@pytest.mark.slow
+def test_lengthened_run_trains_all_steps_with_five_checks(tmp_path, monkeypatch):
+    import transformers
+
+    trainers = []
+    real = transformers.Trainer
+
+    def spy(**kw):
+        trainers.append(real(**kw))
+        return trainers[-1]
+
+    monkeypatch.setattr(transformers, "Trainer", spy)
+    fx = load_split("train", path=FIXTURE)
+    # lr=0: validation F1 never improves, so early stopping would end the run if it were on
+    r = train_tagger(TINY, fx, fx, 0.0, 5, 42, str(tmp_path / "out"), min_steps=20)
+    state = trainers[0].state
+    assert state.global_step == 20
+    assert [h["step"] for h in state.log_history if "eval_f1" in h] == [4, 8, 12, 16, 20]
+    assert [len(p) for p in predict_tagger(r["out_dir"], fx)] == [len(s.tokens) for s in fx]
