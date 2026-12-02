@@ -82,3 +82,31 @@ def _save(fig, path) -> None:
     fig.tight_layout()
     fig.savefig(path, dpi=150)
     plt.close(fig)
+
+
+def learning_curve_table(rows: list[dict], metric: str = "test_f1_strict"):
+    """Mean and std of a metric over seeds, per model and training size."""
+    import pandas as pd
+
+    df = pd.DataFrame(rows)
+    g = df.groupby(["model", "size"])[metric]
+    out = pd.DataFrame({"mean": g.mean(), "std": g.std().fillna(0.0), "n_seeds": g.count()}).reset_index()
+    return out[["model", "size", "mean", "std", "n_seeds"]]
+
+
+def plot_learning_curve(rows: list[dict], llm_lines: dict[str, float], path,
+                        metric: str = "test_f1_strict") -> None:
+    """F1 vs number of training sentences (log x), mean +- std over seeds; LLMs as dashed lines."""
+    tab = learning_curve_table(rows, metric)
+    fig, ax = plt.subplots(figsize=(6.5, 4))
+    for model, sub in tab.groupby("model"):
+        sub = sub.sort_values("size")
+        ax.errorbar(sub["size"], sub["mean"], yerr=sub["std"], marker="o", capsize=3, label=model)
+    styles = ["--", ":", "-."]
+    for i, (name, value) in enumerate(llm_lines.items()):
+        ax.axhline(value, linestyle=styles[i % len(styles)], color="gray", label=name)
+    ax.set_xscale("log")
+    ax.set_xlabel("training sentences (log scale)")
+    ax.set_ylabel("test strict F1" if metric == "test_f1_strict" else metric)
+    ax.legend(fontsize=8)
+    _save(fig, path)

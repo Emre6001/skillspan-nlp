@@ -44,3 +44,18 @@ def test_plots_write_files(sents, tmp_path):
     plot_label_distribution(dataset_stats({"train": sents, "test": sents}), tmp_path / "dist.png")
     assert (tmp_path / "len.png").stat().st_size > 0
     assert (tmp_path / "dist.png").stat().st_size > 0
+
+
+def test_plot_learning_curve_writes_file(tmp_path):
+    from skillspan_nlp.analysis import plot_learning_curve, learning_curve_table
+
+    rows = [
+        {"model": m, "size": n, "seed": s, "test_f1_strict": 0.1 * k + 0.01 * s % 3}
+        for k, n in enumerate([100, 500, 4800]) for m in ("bert", "jobbert")
+        for s in ((13, 42, 2027) if n <= 500 else (42,))
+    ]
+    tab = learning_curve_table(rows)
+    assert list(tab.columns) == ["model", "size", "mean", "std", "n_seeds"]
+    assert tab[(tab["model"] == "bert") & (tab["size"] == 100)]["n_seeds"].item() == 3
+    plot_learning_curve(rows, {"Qwen few-shot": 0.25}, tmp_path / "lc.png")
+    assert (tmp_path / "lc.png").stat().st_size > 0
