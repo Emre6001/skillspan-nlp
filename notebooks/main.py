@@ -221,3 +221,29 @@ display(pd.DataFrame({m: {"all": sig["scores"][m]["f1"], "without duplicates": d
 from IPython.display import Markdown
 
 display(Markdown((RESULTS / "metrics" / "qualitative.md").read_text(encoding="utf-8")))
+
+# %% [markdown]
+# ## 5. Speed and cost
+#
+# Every method labelled the same 500 test sentences (seed 42) on one Colab **L4** GPU; the
+# dictionary and the CRF ran on the CPU. Model loading is not timed, and 20 warm-up sentences come
+# first. The timed predictions match the saved test predictions (100% for the non-LLM methods,
+# 98–99% for the LLMs: GPU batching changes a few answers).
+#
+# **Cost per 1,000 job ads** = GPU hours × compute units per hour (2.73 for the L4) × price per unit.
+# A test ad has 54.9 sentences on average. The price is **provisional**: Colab's pay-as-you-go price
+# (165.60 TRY per 100 units, shown on its pricing page outside Italy) converted at the ECB rate of
+# 3 December 2026. Prices differ by region, so the absolute euros are indicative; the **ratios**
+# between methods do not depend on the price. Fine-tuning itself took about 3 minutes per model on a
+# T4 (one-off cost, not included).
+
+# %%
+cost = io.read_json(RESULTS / "metrics" / "cost.json")
+display(pd.DataFrame({
+    e["display"]: {"device": "CPU" if e["device"] == "cpu" else "L4", "sentences/s": round(e["sent_per_s"], 1),
+                   "minutes per 1k ads": round(e["seconds_per_1k_ads"] / 60, 1),
+                   "€ per 1k ads": round(e["cost_per_1k_ads"], 3) if "cost_per_1k_ads" in e else None,
+                   "parameters (M)": round(e["params"] / 1e6) if e["params"] else None,
+                   "test strict F1": round(e["strict_f1_test"], 3)}
+    for e in cost["methods"].values()}).T)
+display(Image(str(FIG / "size_cost_f1.png")))

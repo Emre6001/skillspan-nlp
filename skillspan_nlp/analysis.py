@@ -235,7 +235,8 @@ APPROACH_COLORS = {"fine-tuned": "#2ca02c", "zero-shot small": "#9467bd",
 
 def plot_size_cost_f1(rows: list[dict], path, references: dict[str, float] | None = None) -> None:
     """Headline figure: strict F1 vs parameter count (log x); marker area grows with the cost
-    per 1,000 ads; colour = approach. `references` adds labelled horizontal lines (e.g. the CRF)."""
+    per 1,000 ads; colour = approach. `references` adds labelled horizontal lines (e.g. the CRF).
+    Optional per row: "label" (text shown) and "offset" (label position in points)."""
     for r in rows:
         if r["approach"] not in APPROACH_COLORS:
             raise ValueError(f"unknown approach {r['approach']!r}")
@@ -244,7 +245,8 @@ def plot_size_cost_f1(rows: list[dict], path, references: dict[str, float] | Non
     for r in rows:
         ax.scatter(r["params"], r["f1"], s=60 + 900 * r["cost"] / top, color=APPROACH_COLORS[r["approach"]],
                    alpha=0.75, edgecolor="black", linewidth=0.5)
-        ax.annotate(r["method"], (r["params"], r["f1"]), xytext=(7, 4), textcoords="offset points", fontsize=8)
+        ax.annotate(r.get("label", r["method"]), (r["params"], r["f1"]), xytext=r.get("offset", (7, 4)),
+                    textcoords="offset points", fontsize=8)
     for name, value in (references or {}).items():
         ax.axhline(value, linestyle=":", color="gray")
         ax.text(0.01, value, name, transform=ax.get_yaxis_transform(), va="bottom", fontsize=8, color="gray")
@@ -252,6 +254,8 @@ def plot_size_cost_f1(rows: list[dict], path, references: dict[str, float] | Non
         if any(r["approach"] == approach for r in rows):
             ax.scatter([], [], color=color, label=approach)
     ax.set_xscale("log")
+    xs = [r["params"] for r in rows]
+    ax.set_xlim(min(xs) / 1.6, max(xs) * 12)  # room for the labels on the right
     ax.set(xlabel="parameters (log scale)", ylabel="test strict F1",
            title="F1 vs model size (marker size = cost per 1,000 ads)")
     ax.legend(frameon=False, fontsize=8, loc="lower right")

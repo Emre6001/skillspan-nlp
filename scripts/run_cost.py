@@ -1,6 +1,6 @@
 """Cost per 1,000 job ads and the headline figure, from results/metrics/timing.json (CPU only).
 
-  python scripts/run_cost.py --units-per-hour 4.8
+  python scripts/run_cost.py --units-per-hour 2.73   # L4, Colab "View resources", 2026-12-03
 
 --units-per-hour: the compute units per hour Colab showed for the runtime used for timing.
 Writes results/metrics/cost.json and results/figures/size_cost_f1.png.
@@ -58,7 +58,9 @@ def main():
             entry["cost_per_1k_ads"] = cost_per_1k_ads(t["sent_per_s"], per_ad, a.units_per_hour,
                                                        PRICE["price_per_unit"])
             rows.append({"method": name, "params": params, "f1": entry["strict_f1_test"],
-                         "cost": entry["cost_per_1k_ads"], "approach": approach})
+                         "cost": entry["cost_per_1k_ads"], "approach": approach,
+                         "label": f"{name} (€{entry['cost_per_1k_ads']:.3f})",
+                         "offset": (8, -14) if method == "nuextract_k10" else (7, 4)})
         out[method] = entry
 
     io.write_json(res / "metrics" / "cost.json", {"sents_per_ad": per_ad, "units_per_hour": a.units_per_hour,
