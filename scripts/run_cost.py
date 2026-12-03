@@ -12,13 +12,14 @@ from skillspan_nlp import analysis, io
 from skillspan_nlp.cost import cost_per_1k_ads, sents_per_ad
 from skillspan_nlp.data import load_split
 
-# Colab pay-as-you-go price shown for this account: 165.60 TRY per 100 compute units (regional
-# pricing; a eurozone account may see a different price). Converted to euro with the ECB reference
-# rate of the same day.
+# PROVISIONAL price: 165.60 TRY per 100 compute units, as Colab's pricing page showed it to a
+# browser that was not signed in, outside Italy. Prices differ by region; replace with the price the
+# signed-in (Italian) account shows. Converted to euro with the ECB reference rate of the same day.
 TRY_PER_UNIT = 165.60 / 100
 EUR_TRY = 55.0911
 PRICE = {"price_per_unit": TRY_PER_UNIT / EUR_TRY, "currency": "EUR",
-         "offer": "Pay As You Go, 100 compute units for 165.60 TRY (price shown for this account)",
+         "offer": "Pay As You Go, 100 compute units for 165.60 TRY (location-based, not signed in)",
+         "provisional": True,
          "url": "https://colab.research.google.com/signup", "accessed": "2026-12-03",
          "price_per_unit_try": TRY_PER_UNIT, "eur_try_rate": EUR_TRY, "rate_date": "2026-12-03",
          "rate_url": "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html"}
