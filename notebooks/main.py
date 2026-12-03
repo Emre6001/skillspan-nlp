@@ -211,3 +211,13 @@ display(pd.DataFrame({"sentences with a prediction": empty["with_predictions"]})
 # %%
 display(pd.DataFrame({m: {"all": sig["scores"][m]["f1"], "without duplicates": d["strict"]["micro"]["f1"]}
                       for m, d in err["no_duplicates"].items()}).T.round(3))
+
+# %% [markdown]
+# **Qualitative examples.** 12 random test sentences (seed 42) where at least one of BERT, JobBERT
+# and Qwen3-4B (10-shot) differs from gold. Spans are shown in brackets with their type. Comments
+# were written by hand after reading each sentence.
+
+# %%
+from IPython.display import Markdown
+
+display(Markdown((RESULTS / "metrics" / "qualitative.md").read_text(encoding="utf-8")))
