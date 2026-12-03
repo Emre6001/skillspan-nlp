@@ -136,12 +136,23 @@ def train_tagger(model_name: str, train: list[Sentence], val: list[Sentence], lr
 
 def predict_tagger(model_dir: str, sents: list[Sentence], batch_size: int = 32) -> list[list[str]]:
     """Word-level tags for each sentence; words beyond the sub-token limit get "O"."""
+    return load_tagger(model_dir, batch_size)(sents)
+
+
+def load_tagger(model_dir: str, batch_size: int = 32):
+    """Load a fine-tuned tagger once; returns predict(sents) -> word-level tags."""
     import torch
     from transformers import AutoModelForTokenClassification, AutoTokenizer
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     tok = AutoTokenizer.from_pretrained(model_dir)
     model = AutoModelForTokenClassification.from_pretrained(model_dir).to(device).eval()
+    return lambda sents: _predict(tok, model, device, sents, batch_size)
+
+
+def _predict(tok, model, device, sents: list[Sentence], batch_size: int) -> list[list[str]]:
+    import torch
+
     id2label = model.config.id2label
     out: list[list[str]] = []
     for b in range(0, len(sents), batch_size):

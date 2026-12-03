@@ -67,6 +67,13 @@ def run(*args):
         raise RuntimeError(f"{args[0]} failed, see the output above")
 
 
+# %%
+# Check: GPU type, code version, nothing left running, files on Drive
+!nvidia-smi --query-gpu=name --format=csv,noheader
+!git -C /content/skillspan-nlp log --oneline -1
+!pgrep -af run_ || echo "nothing running"
+!ls -l /content/drive/MyDrive/skillspan/results/metrics /content/drive/MyDrive/skillspan/checkpoints/*_best
+
 # %% [markdown]
 # ## Fine-tuning (Task 6): grid search, then the full runs
 # About 5–10 min per run on a T4.
@@ -131,6 +138,24 @@ run("scripts/run_llm.py", "--model", "nuextract", "--split", "test", "--k", BEST
 RUN_GPTOSS = False
 if RUN_GPTOSS:
     run("scripts/run_llm.py", "--model", "gptoss", "--split", "test500", "--k", BEST_K, "--sel", BEST_SEL)
+
+# %% [markdown]
+# ## Speed (Task 10) — on an **L4**, like the LLM runs
+# Every method labels the same 500 test sentences; model loading is not timed. Needs the vLLM
+# install cell above. About 15–20 minutes. If the session dies, run the cell again: methods
+# already in `timing.json` are skipped. Also note the **compute units per hour** that Colab shows
+# for this runtime (RAM/disk panel, top right).
+
+# %%
+import json
+
+TIMING = f"{RESULTS}/metrics/timing.json"
+for m in ("dictionary", "crf", "bert", "jobbert", "gliner", "qwen_k0", "qwen_k10", "nuextract_k10"):
+    done = json.load(open(TIMING)) if os.path.exists(TIMING) else {}
+    if m in done:
+        print(m, "already timed, skipped")
+        continue
+    run("scripts/run_timing.py", "--method", m)
 
 # %%
 # Download the results folder as a zip (unzip it over the local project's results/)

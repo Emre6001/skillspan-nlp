@@ -149,3 +149,23 @@ def test_boundary_directions():
     pred = [["O", "O", "B-SKILL", "O"], ["B-SKILL", "I-SKILL", "I-SKILL", "O"], ["O", "O", "B-SKILL", "I-SKILL"],
             ["B-KNOW", "I-KNOW", "I-KNOW", "O"]]  # the last one covers two gold spans
     assert boundary_directions(gold, pred) == {"too_short": 1, "too_long": 2, "shifted": 1}
+
+
+def test_plot_size_cost_f1_writes_png(tmp_path):
+    from skillspan_nlp.analysis import plot_size_cost_f1
+
+    rows = [
+        {"method": "BERT", "params": 1.08e8, "f1": 0.56, "cost": 0.05, "approach": "fine-tuned"},
+        {"method": "Qwen", "params": 4.0e9, "f1": 0.51, "cost": 2.0, "approach": "general LLM"},
+    ]
+    path = tmp_path / "headline.png"
+    plot_size_cost_f1(rows, path, references={"CRF": 0.38})
+    assert path.exists() and path.stat().st_size > 1000
+
+
+def test_plot_size_cost_f1_rejects_unknown_approach(tmp_path):
+    from skillspan_nlp.analysis import plot_size_cost_f1
+
+    with pytest.raises(ValueError):
+        plot_size_cost_f1([{"method": "X", "params": 1e8, "f1": 0.5, "cost": 1.0, "approach": "other"}],
+                          tmp_path / "x.png")
