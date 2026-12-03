@@ -84,6 +84,17 @@ def _save(fig, path) -> None:
     plt.close(fig)
 
 
+def results_table(methods: dict[str, dict]):
+    """F1 per method (rows) and matching mode x span type (columns).
+
+    `methods` maps a display name to {"strict": score(...), "partial": score(..., mode="partial")}."""
+    import pandas as pd
+
+    cols = [(mode, t) for mode in ("strict", "partial") for t in (*TYPES, "micro")]
+    return pd.DataFrame([[m[mode][t]["f1"] for mode, t in cols] for m in methods.values()],
+                        index=list(methods), columns=pd.MultiIndex.from_tuples(cols))
+
+
 def learning_curve_table(rows: list[dict], metric: str = "test_f1_strict"):
     """Mean and std of a metric over seeds, per model and training size."""
     import pandas as pd

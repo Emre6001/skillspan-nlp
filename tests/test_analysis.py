@@ -59,3 +59,17 @@ def test_plot_learning_curve_writes_file(tmp_path):
     assert tab[(tab["model"] == "bert") & (tab["size"] == 100)]["n_seeds"].item() == 3
     plot_learning_curve(rows, {"Qwen few-shot": 0.25}, tmp_path / "lc.png")
     assert (tmp_path / "lc.png").stat().st_size > 0
+
+
+def test_results_table_one_row_per_method_in_given_order():
+    from skillspan_nlp.analysis import results_table
+
+    def m(x):
+        return {t: {"p": x, "r": x, "f1": x + i / 10, "support": 1} for i, t in enumerate(("SKILL", "KNOW", "micro"))}
+
+    tab = results_table({"CRF": {"strict": m(0.1), "partial": m(0.5)}, "BERT": {"strict": m(0.2), "partial": m(0.6)}})
+    assert list(tab.index) == ["CRF", "BERT"]
+    assert list(tab.columns) == [("strict", "SKILL"), ("strict", "KNOW"), ("strict", "micro"),
+                                 ("partial", "SKILL"), ("partial", "KNOW"), ("partial", "micro")]
+    assert tab.loc["BERT", ("strict", "micro")] == pytest.approx(0.4)
+    assert tab.loc["CRF", ("partial", "SKILL")] == pytest.approx(0.5)

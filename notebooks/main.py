@@ -122,3 +122,32 @@ io.write_json(RESULTS / "metrics" / "test_train_duplicates.json",
                "sent_ids": sorted(dups)})
 print(f"{len(dups)} of {len(splits['test'])} test sentences also occur in train "
       f"({dups_with_span} of them contain a span).")
+
+# %% [markdown]
+# ## 3. Results so far
+#
+# F1 on the **test** set (3,569 sentences). *Strict* needs the exact span and type; *partial*
+# needs the same type and any overlap. *micro* covers both types together. Settings were
+# chosen on validation. Fine-tuned models use one seed. The prompted LLMs are added later.
+
+# %%
+base = io.read_json(RESULTS / "metrics" / "baselines.json")
+tuned = io.read_json(RESULTS / "metrics" / "finetune_full.json")
+methods = {
+    "Dictionary": base["dictionary"]["test"],
+    "GLiNER2.5 (zero-shot)": io.read_json(RESULTS / "metrics" / "gliner_sweep.json")["test"],
+    "CRF": base["crf"]["test"],
+    "BERT (fine-tuned)": tuned["bert"]["test"],
+    "JobBERT (fine-tuned)": tuned["jobbert"]["test"],
+}
+display(analysis.results_table(methods).round(3))
+
+# %% [markdown]
+# **Learning curve.** Test strict F1 against the number of labelled training sentences: mean
+# of three seeds up to 500 sentences, one seed above.
+
+# %%
+curve = io.read_json(RESULTS / "metrics" / "learning_curve.json")
+display(analysis.learning_curve_table(curve).round(3))
+analysis.plot_learning_curve(curve, {}, FIG / "learning_curve.png")
+display(Image(str(FIG / "learning_curve.png")))
