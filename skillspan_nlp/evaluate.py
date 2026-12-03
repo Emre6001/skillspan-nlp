@@ -76,24 +76,34 @@ def score(gold: list[list[str]], pred: list[list[str]], mode: str = "strict") ->
     return _from_totals(tot)
 
 
+ERROR_TYPES = ("correct", "boundary", "wrong_type", "missed", "spurious")
+
+
+def span_outcomes(g_tags: list[str], p_tags: list[str]) -> list[tuple[Span, str]]:
+    """Label each predicted span (correct / boundary / wrong_type / spurious), plus each gold
+    span that no prediction touches (missed)."""
+    gs, ps = spans_from_bio(g_tags), spans_from_bio(p_tags)
+    gset, out = set(gs), []
+    for sp in ps:
+        if sp in gset:
+            out.append((sp, "correct"))
+        elif any(_overlap(sp, g) and g.type == sp.type for g in gs):
+            out.append((sp, "boundary"))
+        elif any(_overlap(sp, g) for g in gs):
+            out.append((sp, "wrong_type"))
+        else:
+            out.append((sp, "spurious"))
+    out += [(g, "missed") for g in gs if not any(_overlap(g, p) for p in ps)]
+    return out
+
+
 def error_categories(gold: list[list[str]], pred: list[list[str]]) -> dict[str, int]:
-    """Classify each predicted span (correct / boundary / wrong_type / spurious) and count
-    gold spans no prediction touches (missed)."""
+    """How many spans fall in each category of `span_outcomes`."""
     _check(gold, pred)
-    out = {"correct": 0, "boundary": 0, "wrong_type": 0, "missed": 0, "spurious": 0}
+    out = dict.fromkeys(ERROR_TYPES, 0)
     for g_tags, p_tags in zip(gold, pred):
-        gs, ps = spans_from_bio(g_tags), spans_from_bio(p_tags)
-        gset = set(gs)
-        for sp in ps:
-            if sp in gset:
-                out["correct"] += 1
-            elif any(_overlap(sp, g) and g.type == sp.type for g in gs):
-                out["boundary"] += 1
-            elif any(_overlap(sp, g) for g in gs):
-                out["wrong_type"] += 1
-            else:
-                out["spurious"] += 1
-        out["missed"] += sum(1 for g in gs if not any(_overlap(g, p) for p in ps))
+        for _, category in span_outcomes(g_tags, p_tags):
+            out[category] += 1
     return out
 
 
@@ -112,7 +122,7 @@ def _f1(tp, npred, ngold) -> float:
 
 def bootstrap(gold, pred_a, pred_b, doc_ids, n: int = 1000, seed: int = 42, mode: str = "strict") -> dict:
     """Paired bootstrap over documents (job ads): 95% CIs of micro F1 and, if pred_b is
-    given, a two-sided p-value for the difference a - b."""
+    given, the difference a - b with its CI and a two-sided p-value."""
     _check(gold, pred_a)
     docs = sorted(set(doc_ids))
     systems = {"a": _doc_totals(gold, pred_a, doc_ids, mode)}
@@ -145,6 +155,8 @@ def bootstrap(gold, pred_a, pred_b, doc_ids, n: int = 1000, seed: int = 42, mode
         out[k] = {"f1": point[k], "ci_low": lo, "ci_high": hi}
     if pred_b is not None:
         observed = point["a"] - point["b"]
+        lo, hi = ci([x - y for x, y in zip(samples["a"], samples["b"])])
+        out["diff"] = {"f1": observed, "ci_low": lo, "ci_high": hi}
         if observed == 0:
             out["p_value"] = 1.0
         else:

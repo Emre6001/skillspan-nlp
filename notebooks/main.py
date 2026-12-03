@@ -151,3 +151,42 @@ curve = io.read_json(RESULTS / "metrics" / "learning_curve.json")
 display(analysis.learning_curve_table(curve).round(3))
 analysis.plot_learning_curve(curve, {}, FIG / "learning_curve.png")
 display(Image(str(FIG / "learning_curve.png")))
+
+# %% [markdown]
+# ## 4. Significance and error analysis
+#
+# **Significance.** Paired bootstrap over the 65 test job ads (1,000 resamples, seed 42), strict
+# micro F1 with 95% confidence intervals. We resample ads, not sentences, because sentences of
+# one ad are not independent. A p-value of 0 in the table means p < 0.002. With one training seed
+# per model, this covers variation in the test set, not in training.
+#
+# The numbers come from `scripts/run_analysis.py` (CPU only).
+
+# %%
+import pandas as pd
+
+sig = io.read_json(RESULTS / "metrics" / "significance.json")
+display(pd.DataFrame(sig["scores"]).T.round(3))
+display(pd.DataFrame(sig["pairs"]).round(3))
+
+# %% [markdown]
+# **Error categories.** *boundary*: right type, wrong limits. *wrong type*: overlaps only a span
+# of the other type. *missed*: no prediction touches the gold span. *spurious*: touches no gold span.
+
+# %%
+err = io.read_json(RESULTS / "metrics" / "errors.json")
+cats = pd.DataFrame(err["categories"]).T
+cats[["too_short", "too_long", "shifted"]] = pd.DataFrame(err["boundary_directions"]).T
+display(cats)
+display(Image(str(FIG / "errors_by_type.png")))
+display(Image(str(FIG / "f1_by_span_length.png")))
+for key in ("by_type", "by_source"):
+    display(pd.DataFrame(err[key]).round(3))
+
+# %% [markdown]
+# **Duplicates.** Strict F1 on all test sentences, and without the 823 that also occur in train
+# (ignoring upper/lower case).
+
+# %%
+display(pd.DataFrame({m: {"all": sig["scores"][m]["f1"], "without duplicates": d["strict"]["micro"]["f1"]}
+                      for m, d in err["no_duplicates"].items()}).T.round(3))

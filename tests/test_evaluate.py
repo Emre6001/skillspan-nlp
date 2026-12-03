@@ -125,3 +125,11 @@ def test_bootstrap_ci_contains_point_estimate():
 def test_bootstrap_deterministic():
     gold, a, b, docs = _toy_corpus()
     assert bootstrap(gold, a, b, docs, n=200) == bootstrap(gold, a, b, docs, n=200)
+
+
+def test_bootstrap_reports_interval_of_the_difference():
+    gold = [["B-SKILL", "O"]] * 20
+    good, bad = gold, [["O", "O"]] * 20
+    r = bootstrap(gold, good, bad, list(range(20)), n=100)
+    assert r["diff"] == {"f1": 1.0, "ci_low": 1.0, "ci_high": 1.0}
+    assert "diff" not in bootstrap(gold, good, None, list(range(20)), n=10)
