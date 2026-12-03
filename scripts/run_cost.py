@@ -12,9 +12,16 @@ from skillspan_nlp import analysis, io
 from skillspan_nlp.cost import cost_per_1k_ads, sents_per_ad
 from skillspan_nlp.data import load_split
 
-# Colab pay-as-you-go price shown for this account (regional, Turkish lira).
-PRICE = {"price_per_unit": 165.60 / 100, "currency": "TRY", "offer": "Pay As You Go, 100 compute units for 165.60 TRY",
-         "url": "https://colab.research.google.com/signup", "accessed": "2026-12-03"}
+# Colab pay-as-you-go price shown for this account: 165.60 TRY per 100 compute units (regional
+# pricing; a eurozone account may see a different price). Converted to euro with the ECB reference
+# rate of the same day.
+TRY_PER_UNIT = 165.60 / 100
+EUR_TRY = 55.0911
+PRICE = {"price_per_unit": TRY_PER_UNIT / EUR_TRY, "currency": "EUR",
+         "offer": "Pay As You Go, 100 compute units for 165.60 TRY (price shown for this account)",
+         "url": "https://colab.research.google.com/signup", "accessed": "2026-12-03",
+         "price_per_unit_try": TRY_PER_UNIT, "eur_try_rate": EUR_TRY, "rate_date": "2026-12-03",
+         "rate_url": "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html"}
 
 # method in timing.json -> (display name, name in significance.json, parameters, approach)
 # Parameters: fine-tuned checkpoints counted from model.safetensors; others from the Hugging Face
@@ -58,7 +65,7 @@ def main():
     refs = {"CRF (CPU)": f1["CRF"]} if "CRF" in f1 else None
     analysis.plot_size_cost_f1(rows, res / "figures" / "size_cost_f1.png", references=refs)
     for m, e in out.items():
-        cost = f"{e['cost_per_1k_ads']:.2f} {PRICE['currency']}" if "cost_per_1k_ads" in e else "CPU"
+        cost = f"{e['cost_per_1k_ads']:.3f} {PRICE['currency']}" if "cost_per_1k_ads" in e else "CPU"
         print(f"{e['display']:20s} {e['sent_per_s']:9.1f} sent/s  {e['seconds_per_1k_ads'] / 60:7.1f} min per 1k ads  "
               f"cost {cost}  F1 {e['strict_f1_test']}")
 
