@@ -34,6 +34,27 @@
       "wrong_type": 156,
       "missed": 202,
       "spurious": 399
+    },
+    "Qwen3-4B (0-shot)": {
+      "correct": 819,
+      "boundary": 415,
+      "wrong_type": 159,
+      "missed": 828,
+      "spurious": 389
+    },
+    "Qwen3-4B (10-shot)": {
+      "correct": 1348,
+      "boundary": 464,
+      "wrong_type": 174,
+      "missed": 256,
+      "spurious": 1038
+    },
+    "NuExtract3 (10-shot)": {
+      "correct": 1423,
+      "boundary": 496,
+      "wrong_type": 241,
+      "missed": 164,
+      "spurious": 1295
     }
   },
   "boundary_directions": {
@@ -61,6 +82,21 @@
       "too_short": 356,
       "too_long": 181,
       "shifted": 17
+    },
+    "Qwen3-4B (0-shot)": {
+      "too_short": 229,
+      "too_long": 181,
+      "shifted": 5
+    },
+    "Qwen3-4B (10-shot)": {
+      "too_short": 232,
+      "too_long": 222,
+      "shifted": 10
+    },
+    "NuExtract3 (10-shot)": {
+      "too_short": 279,
+      "too_long": 199,
+      "shifted": 18
     }
   },
   "by_type": [
@@ -193,6 +229,84 @@
       "wrong_type": 133,
       "missed": 86,
       "spurious": 194
+    },
+    {
+      "method": "Qwen3-4B (0-shot)",
+      "group": "SKILL",
+      "p": 0.33370288248337027,
+      "r": 0.2758936755270394,
+      "f1": 0.3020572002007025,
+      "support": 1091,
+      "correct": 301,
+      "boundary": 293,
+      "wrong_type": 115,
+      "missed": 481,
+      "spurious": 193
+    },
+    {
+      "method": "Qwen3-4B (0-shot)",
+      "group": "KNOW",
+      "p": 0.5886363636363636,
+      "r": 0.44770959377700953,
+      "f1": 0.5085910652920963,
+      "support": 1157,
+      "correct": 518,
+      "boundary": 122,
+      "wrong_type": 44,
+      "missed": 347,
+      "spurious": 196
+    },
+    {
+      "method": "Qwen3-4B (10-shot)",
+      "group": "SKILL",
+      "p": 0.3813096862210095,
+      "r": 0.5123739688359303,
+      "f1": 0.4372311302307392,
+      "support": 1091,
+      "correct": 559,
+      "boundary": 302,
+      "wrong_type": 81,
+      "missed": 170,
+      "spurious": 524
+    },
+    {
+      "method": "Qwen3-4B (10-shot)",
+      "group": "KNOW",
+      "p": 0.506418485237484,
+      "r": 0.6819360414866033,
+      "f1": 0.5812154696132596,
+      "support": 1157,
+      "correct": 789,
+      "boundary": 162,
+      "wrong_type": 93,
+      "missed": 86,
+      "spurious": 514
+    },
+    {
+      "method": "NuExtract3 (10-shot)",
+      "group": "SKILL",
+      "p": 0.34735023041474655,
+      "r": 0.5527039413382218,
+      "f1": 0.42660063671736825,
+      "support": 1091,
+      "correct": 603,
+      "boundary": 352,
+      "wrong_type": 143,
+      "missed": 111,
+      "spurious": 638
+    },
+    {
+      "method": "NuExtract3 (10-shot)",
+      "group": "KNOW",
+      "p": 0.477021524141943,
+      "r": 0.7087294727744166,
+      "f1": 0.5702364394993046,
+      "support": 1157,
+      "correct": 820,
+      "boundary": 144,
+      "wrong_type": 98,
+      "missed": 53,
+      "spurious": 657
     }
   ],
   "by_span_length": [
@@ -455,6 +569,162 @@
       "wrong_type": 21,
       "missed": 55,
       "spurious": 71
+    },
+    {
+      "method": "Qwen3-4B (0-shot)",
+      "group": "1",
+      "p": 0.5586592178770949,
+      "r": 0.48602673147023084,
+      "f1": 0.5198180636777128,
+      "support": 823,
+      "correct": 400,
+      "boundary": 124,
+      "wrong_type": 32,
+      "missed": 233,
+      "spurious": 160
+    },
+    {
+      "method": "Qwen3-4B (0-shot)",
+      "group": "2",
+      "p": 0.428246013667426,
+      "r": 0.3381294964028777,
+      "f1": 0.37788944723618095,
+      "support": 556,
+      "correct": 188,
+      "boundary": 84,
+      "wrong_type": 54,
+      "missed": 221,
+      "spurious": 113
+    },
+    {
+      "method": "Qwen3-4B (0-shot)",
+      "group": "3",
+      "p": 0.3888888888888889,
+      "r": 0.3373493975903614,
+      "f1": 0.3612903225806452,
+      "support": 249,
+      "correct": 84,
+      "boundary": 58,
+      "wrong_type": 23,
+      "missed": 108,
+      "spurious": 51
+    },
+    {
+      "method": "Qwen3-4B (0-shot)",
+      "group": "4+",
+      "p": 0.35766423357664234,
+      "r": 0.23709677419354838,
+      "f1": 0.2851600387972842,
+      "support": 620,
+      "correct": 147,
+      "boundary": 149,
+      "wrong_type": 50,
+      "missed": 266,
+      "spurious": 65
+    },
+    {
+      "method": "Qwen3-4B (10-shot)",
+      "group": "1",
+      "p": 0.5549949545913219,
+      "r": 0.6682867557715675,
+      "f1": 0.6063947078280044,
+      "support": 823,
+      "correct": 550,
+      "boundary": 82,
+      "wrong_type": 49,
+      "missed": 82,
+      "spurious": 310
+    },
+    {
+      "method": "Qwen3-4B (10-shot)",
+      "group": "2",
+      "p": 0.42773207990599293,
+      "r": 0.6546762589928058,
+      "f1": 0.5174129353233831,
+      "support": 556,
+      "correct": 364,
+      "boundary": 92,
+      "wrong_type": 74,
+      "missed": 52,
+      "spurious": 321
+    },
+    {
+      "method": "Qwen3-4B (10-shot)",
+      "group": "3",
+      "p": 0.35917312661498707,
+      "r": 0.5582329317269076,
+      "f1": 0.4371069182389937,
+      "support": 249,
+      "correct": 139,
+      "boundary": 82,
+      "wrong_type": 16,
+      "missed": 39,
+      "spurious": 150
+    },
+    {
+      "method": "Qwen3-4B (10-shot)",
+      "group": "4+",
+      "p": 0.3710691823899371,
+      "r": 0.47580645161290325,
+      "f1": 0.4169611307420495,
+      "support": 620,
+      "correct": 295,
+      "boundary": 208,
+      "wrong_type": 35,
+      "missed": 83,
+      "spurious": 257
+    },
+    {
+      "method": "NuExtract3 (10-shot)",
+      "group": "1",
+      "p": 0.5049261083743842,
+      "r": 0.74726609963548,
+      "f1": 0.6026457618814306,
+      "support": 823,
+      "correct": 615,
+      "boundary": 109,
+      "wrong_type": 66,
+      "missed": 43,
+      "spurious": 428
+    },
+    {
+      "method": "NuExtract3 (10-shot)",
+      "group": "2",
+      "p": 0.366,
+      "r": 0.658273381294964,
+      "f1": 0.4704370179948586,
+      "support": 556,
+      "correct": 366,
+      "boundary": 127,
+      "wrong_type": 98,
+      "missed": 33,
+      "spurious": 409
+    },
+    {
+      "method": "NuExtract3 (10-shot)",
+      "group": "3",
+      "p": 0.31094527363184077,
+      "r": 0.5020080321285141,
+      "f1": 0.38402457757296465,
+      "support": 249,
+      "correct": 125,
+      "boundary": 61,
+      "wrong_type": 32,
+      "missed": 34,
+      "spurious": 184
+    },
+    {
+      "method": "NuExtract3 (10-shot)",
+      "group": "4+",
+      "p": 0.37964071856287424,
+      "r": 0.5112903225806451,
+      "f1": 0.4357388316151202,
+      "support": 620,
+      "correct": 317,
+      "boundary": 199,
+      "wrong_type": 45,
+      "missed": 54,
+      "spurious": 274
     }
   ],
   "by_source": [
@@ -587,6 +857,84 @@
       "wrong_type": 71,
       "missed": 95,
       "spurious": 203
+    },
+    {
+      "method": "Qwen3-4B (0-shot)",
+      "group": "house",
+      "p": 0.3744619799139168,
+      "r": 0.258160237388724,
+      "f1": 0.3056206088992974,
+      "support": 1011,
+      "correct": 261,
+      "boundary": 215,
+      "wrong_type": 70,
+      "missed": 428,
+      "spurious": 151
+    },
+    {
+      "method": "Qwen3-4B (0-shot)",
+      "group": "tech",
+      "p": 0.5142857142857142,
+      "r": 0.4510913500404204,
+      "f1": 0.4806201550387597,
+      "support": 1237,
+      "correct": 558,
+      "boundary": 200,
+      "wrong_type": 89,
+      "missed": 400,
+      "spurious": 238
+    },
+    {
+      "method": "Qwen3-4B (10-shot)",
+      "group": "house",
+      "p": 0.3757396449704142,
+      "r": 0.5024727992087042,
+      "f1": 0.42996191282268303,
+      "support": 1011,
+      "correct": 508,
+      "boundary": 232,
+      "wrong_type": 84,
+      "missed": 173,
+      "spurious": 528
+    },
+    {
+      "method": "Qwen3-4B (10-shot)",
+      "group": "tech",
+      "p": 0.5023923444976076,
+      "r": 0.6790622473726758,
+      "f1": 0.5775180474389824,
+      "support": 1237,
+      "correct": 840,
+      "boundary": 232,
+      "wrong_type": 90,
+      "missed": 83,
+      "spurious": 510
+    },
+    {
+      "method": "NuExtract3 (10-shot)",
+      "group": "house",
+      "p": 0.34973005398920215,
+      "r": 0.5766567754698319,
+      "f1": 0.4353995519044062,
+      "support": 1011,
+      "correct": 583,
+      "boundary": 256,
+      "wrong_type": 114,
+      "missed": 89,
+      "spurious": 714
+    },
+    {
+      "method": "NuExtract3 (10-shot)",
+      "group": "tech",
+      "p": 0.4697986577181208,
+      "r": 0.6790622473726758,
+      "f1": 0.5553719008264463,
+      "support": 1237,
+      "correct": 840,
+      "boundary": 240,
+      "wrong_type": 127,
+      "missed": 75,
+      "spurious": 581
     }
   ],
   "no_duplicates": {
@@ -804,6 +1152,135 @@
           "support": 2146
         }
       }
+    },
+    "Qwen3-4B (0-shot)": {
+      "n": 2746,
+      "strict": {
+        "SKILL": {
+          "p": 0.3355855855855856,
+          "r": 0.2832699619771863,
+          "f1": 0.3072164948453608,
+          "support": 1052
+        },
+        "KNOW": {
+          "p": 0.6004872107186358,
+          "r": 0.4506398537477148,
+          "f1": 0.5148825065274151,
+          "support": 1094
+        },
+        "micro": {
+          "p": 0.46284376828554713,
+          "r": 0.3685927306616962,
+          "f1": 0.41037613488975355,
+          "support": 2146
+        }
+      },
+      "partial": {
+        "SKILL": {
+          "p": 0.5990990990990991,
+          "r": 0.5057034220532319,
+          "f1": 0.5484536082474227,
+          "support": 1052
+        },
+        "KNOW": {
+          "p": 0.7161997563946407,
+          "r": 0.5374771480804388,
+          "f1": 0.6140992167101827,
+          "support": 1094
+        },
+        "micro": {
+          "p": 0.6553540081919251,
+          "r": 0.5219012115563839,
+          "f1": 0.5810635538261998,
+          "support": 2146
+        }
+      }
+    },
+    "Qwen3-4B (10-shot)": {
+      "n": 2746,
+      "strict": {
+        "SKILL": {
+          "p": 0.3754361479413817,
+          "r": 0.5114068441064639,
+          "f1": 0.4329979879275654,
+          "support": 1052
+        },
+        "KNOW": {
+          "p": 0.49966329966329964,
+          "r": 0.6782449725776966,
+          "f1": 0.5754168282279953,
+          "support": 1094
+        },
+        "micro": {
+          "p": 0.43865661411925977,
+          "r": 0.5964585274930102,
+          "f1": 0.5055292259083729,
+          "support": 2146
+        }
+      },
+      "partial": {
+        "SKILL": {
+          "p": 0.5512909979064898,
+          "r": 0.7509505703422054,
+          "f1": 0.635814889336016,
+          "support": 1052
+        },
+        "KNOW": {
+          "p": 0.5892255892255892,
+          "r": 0.79981718464351,
+          "f1": 0.6785575804575417,
+          "support": 1094
+        },
+        "micro": {
+          "p": 0.5705962988348183,
+          "r": 0.7758620689655172,
+          "f1": 0.6575829383886256,
+          "support": 2146
+        }
+      }
+    },
+    "NuExtract3 (10-shot)": {
+      "n": 2746,
+      "strict": {
+        "SKILL": {
+          "p": 0.3409490333919156,
+          "r": 0.5532319391634981,
+          "f1": 0.42189198985139537,
+          "support": 1052
+        },
+        "KNOW": {
+          "p": 0.4683162341581171,
+          "r": 0.7093235831809872,
+          "f1": 0.5641584878226099,
+          "support": 1094
+        },
+        "micro": {
+          "p": 0.4036860879904875,
+          "r": 0.6328052190121156,
+          "f1": 0.49292196007259526,
+          "support": 2146
+        }
+      },
+      "partial": {
+        "SKILL": {
+          "p": 0.507908611599297,
+          "r": 0.8241444866920152,
+          "f1": 0.6284885828198623,
+          "support": 1052
+        },
+        "KNOW": {
+          "p": 0.5298732649366324,
+          "r": 0.8025594149908593,
+          "f1": 0.6383133406034169,
+          "support": 1094
+        },
+        "micro": {
+          "p": 0.5187277051129607,
+          "r": 0.8131407269338303,
+          "f1": 0.6333938294010889,
+          "support": 2146
+        }
+      }
     }
   },
   "sentences_without_gold_spans": {
@@ -813,7 +1290,10 @@
       "GLiNER2.5": 1089,
       "CRF": 178,
       "BERT": 160,
-      "JobBERT": 125
+      "JobBERT": 125,
+      "Qwen3-4B (0-shot)": 97,
+      "Qwen3-4B (10-shot)": 408,
+      "NuExtract3 (10-shot)": 485
     }
   }
 }

@@ -2,16 +2,23 @@
 
   python scripts/run_analysis.py
 
-Uses the prediction files that exist. Add the LLM files to METHODS once they are there.
+Reads results/predictions/*__test.jsonl. Writes results/metrics/qualitative.md only if it does not
+exist yet, so hand-written comments are never overwritten.
 """
 
 from skillspan_nlp import analysis, io
 from skillspan_nlp.data import load_split
 from skillspan_nlp.evaluate import error_categories, score
 
-METHODS = {"Dictionary": "dictionary", "GLiNER2.5": "gliner", "CRF": "crf", "BERT": "bert", "JobBERT": "jobbert"}
-PAIRS = [("JobBERT", "BERT"), ("JobBERT", "CRF"), ("BERT", "CRF")]
-PLOTTED = ["CRF", "BERT", "JobBERT"]
+METHODS = {"Dictionary": "dictionary", "GLiNER2.5": "gliner", "CRF": "crf", "BERT": "bert", "JobBERT": "jobbert",
+           "Qwen3-4B (0-shot)": "qwen_k0_none", "Qwen3-4B (10-shot)": "qwen_k10_nearest",
+           "NuExtract3 (10-shot)": "nuextract_k10_nearest"}
+PAIRS = [("JobBERT", "BERT"), ("JobBERT", "CRF"), ("BERT", "CRF"),
+         ("JobBERT", "Qwen3-4B (10-shot)"), ("BERT", "Qwen3-4B (10-shot)"),
+         ("JobBERT", "NuExtract3 (10-shot)"), ("BERT", "NuExtract3 (10-shot)"),
+         ("Qwen3-4B (10-shot)", "NuExtract3 (10-shot)"), ("Qwen3-4B (10-shot)", "Qwen3-4B (0-shot)"),
+         ("Qwen3-4B (10-shot)", "CRF"), ("NuExtract3 (10-shot)", "CRF"), ("Qwen3-4B (0-shot)", "CRF")]
+PLOTTED = ["CRF", "BERT", "JobBERT", "Qwen3-4B (10-shot)", "NuExtract3 (10-shot)"]
 
 
 def main():
@@ -45,6 +52,11 @@ def main():
     analysis.plot_errors_by_type({m: cats[m] for m in PLOTTED}, fig / "errors_by_type.png")
     analysis.plot_f1_by_span_length(by["span_length"][by["span_length"]["method"].isin(PLOTTED)],
                                     fig / "f1_by_span_length.png")
+
+    qual = met / "qualitative.md"
+    if not qual.exists():
+        shown = {m: preds[m] for m in ("BERT", "JobBERT", "Qwen3-4B (10-shot)")}
+        qual.write_text(analysis.qualitative_examples(sents, gold, shown), encoding="utf-8")
 
     print(scores.round(3).to_string(), "\n")
     print(pairs.round(4).to_string(index=False), "\n")

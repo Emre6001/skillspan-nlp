@@ -128,28 +128,40 @@ print(f"{len(dups)} of {len(splits['test'])} test sentences also occur in train 
 #
 # F1 on the **test** set (3,569 sentences). *Strict* needs the exact span and type; *partial*
 # needs the same type and any overlap. *micro* covers both types together. Settings were
-# chosen on validation. Fine-tuned models use one seed. The prompted LLMs are added later.
+# chosen on validation. Fine-tuned models use one seed.
+#
+# The LLMs are prompted, not trained. "10-shot" shows the 10 most similar *training* sentences in
+# each prompt, so it does use the labelled data. This selection (`nearest`) was added after the
+# first five Qwen settings had been compared on validation. NuExtract3 was run only with the
+# setting that was best for Qwen. Answers that could not be parsed count as empty.
 
 # %%
 base = io.read_json(RESULTS / "metrics" / "baselines.json")
 tuned = io.read_json(RESULTS / "metrics" / "finetune_full.json")
+llm_runs = io.read_json(RESULTS / "metrics" / "llm_runs.json")
 methods = {
     "Dictionary": base["dictionary"]["test"],
     "GLiNER2.5 (zero-shot)": io.read_json(RESULTS / "metrics" / "gliner_sweep.json")["test"],
     "CRF": base["crf"]["test"],
     "BERT (fine-tuned)": tuned["bert"]["test"],
     "JobBERT (fine-tuned)": tuned["jobbert"]["test"],
+    "Qwen3-4B (0-shot)": llm_runs["qwen_k0_none__test"],
+    "Qwen3-4B (10-shot)": llm_runs["qwen_k10_nearest__test"],
+    "NuExtract3 (10-shot)": llm_runs["nuextract_k10_nearest__test"],
 }
 display(analysis.results_table(methods).round(3))
 
 # %% [markdown]
 # **Learning curve.** Test strict F1 against the number of labelled training sentences: mean
-# of three seeds up to 500 sentences, one seed above.
+# of three seeds up to 500 sentences, one seed above. Grey lines: the prompted LLMs. The 10-shot
+# lines pick their examples from all 4,800 training sentences; only the 0-shot line uses no labels.
 
 # %%
 curve = io.read_json(RESULTS / "metrics" / "learning_curve.json")
 display(analysis.learning_curve_table(curve).round(3))
-analysis.plot_learning_curve(curve, {}, FIG / "learning_curve.png")
+llm_lines = {m: methods[m]["strict"]["micro"]["f1"]
+             for m in ("Qwen3-4B (10-shot)", "NuExtract3 (10-shot)", "Qwen3-4B (0-shot)")}
+analysis.plot_learning_curve(curve, llm_lines, FIG / "learning_curve.png")
 display(Image(str(FIG / "learning_curve.png")))
 
 # %% [markdown]
@@ -182,6 +194,15 @@ display(Image(str(FIG / "errors_by_type.png")))
 display(Image(str(FIG / "f1_by_span_length.png")))
 for key in ("by_type", "by_source"):
     display(pd.DataFrame(err[key]).round(3))
+
+# %% [markdown]
+# **Predictions on sentences without any gold span** (2,595 test sentences): in how many of them
+# does a method still predict something? This is where the 10-shot LLMs lose most precision.
+
+# %%
+empty = err["sentences_without_gold_spans"]
+display(pd.DataFrame({"sentences with a prediction": empty["with_predictions"]})
+        .assign(share=lambda d: (d.iloc[:, 0] / empty["n"]).round(3)))
 
 # %% [markdown]
 # **Duplicates.** Strict F1 on all test sentences, and without the 823 that also occur in train
