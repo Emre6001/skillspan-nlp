@@ -1,0 +1,44 @@
+[
+  {
+    "model": "bert",
+    "lr": 2e-05,
+    "best_val_f1": 0.5291460529146053,
+    "best_epoch": 5,
+    "train_seconds": 175.12558841705322
+  },
+  {
+    "model": "bert",
+    "lr": 3e-05,
+    "best_val_f1": 0.5451807228915662,
+    "best_epoch": 5,
+    "train_seconds": 178.08659148216248
+  },
+  {
+    "model": "bert",
+    "lr": 5e-05,
+    "best_val_f1": 0.5591722353955595,
+    "best_epoch": 4,
+    "train_seconds": 177.19824504852295
+  },
+  {
+    "model": "jobbert",
+    "lr": 2e-05,
+    "best_val_f1": 0.555603448275862,
+    "best_epoch": 5,
+    "train_seconds": 178.16209483146667
+  },
+  {
+    "model": "jobbert",
+    "lr": 3e-05,
+    "best_val_f1": 0.5644090305444887,
+    "best_epoch": 4,
+    "train_seconds": 178.68734860420227
+  },
+  {
+    "model": "jobbert",
+    "lr": 5e-05,
+    "best_val_f1": 0.5734327049539676,
+    "best_epoch": 4,
+    "train_seconds": 178.4463505744934
+  }
+]
