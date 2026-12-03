@@ -147,6 +147,9 @@ if RUN_GPTOSS:
 # for this runtime (RAM/disk panel, top right).
 
 # %%
+subprocess.run(["pip", "install", "-q", "gliner2==2.2.0"], check=True)  # GLiNER2 is not on Colab by default
+
+# %%
 import json
 
 TIMING = f"{RESULTS}/metrics/timing.json"
