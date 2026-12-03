@@ -117,7 +117,8 @@ def main():
 
     preds = []
     res = time_throughput(lambda b: preds.append(predict(b)) or preds[-1], sents, warmup=min(20, len(sents)))
-    res.update(method=a.method, device=device_name(), load_seconds=load_seconds,
+    device = "cpu" if a.method in ("dictionary", "crf") else device_name()  # these never use the GPU
+    res.update(method=a.method, device=device, load_seconds=load_seconds,
                strict_f1_subset=score([s.tags for s in sents], preds[-1])["micro"]["f1"])
 
     saved = io.results_dir() / "predictions" / f"{SAVED[a.method]}__test.jsonl"

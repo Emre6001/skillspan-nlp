@@ -1,0 +1,82 @@
+{
+  "dictionary": {
+    "sent_per_s": 28907.395274873987,
+    "seconds": 0.017296611999995548,
+    "n": 500,
+    "method": "dictionary",
+    "device": "cpu",
+    "load_seconds": 0.5646762569999737,
+    "strict_f1_subset": 0.15726495726495726,
+    "same_as_saved": 1.0
+  },
+  "crf": {
+    "sent_per_s": 542.5870315919788,
+    "seconds": 0.9215111510000042,
+    "n": 500,
+    "method": "crf",
+    "device": "cpu",
+    "load_seconds": 27.9203898049999,
+    "strict_f1_subset": 0.3517382413087934,
+    "same_as_saved": 1.0
+  },
+  "bert": {
+    "sent_per_s": 695.0988500840136,
+    "seconds": 0.7193221509999148,
+    "n": 500,
+    "method": "bert",
+    "device": "NVIDIA L4",
+    "load_seconds": 26.90500845300005,
+    "strict_f1_subset": 0.5261538461538461,
+    "same_as_saved": 1.0
+  },
+  "jobbert": {
+    "sent_per_s": 685.0183803172813,
+    "seconds": 0.7299074219999966,
+    "n": 500,
+    "method": "jobbert",
+    "device": "NVIDIA L4",
+    "load_seconds": 25.396947775000058,
+    "strict_f1_subset": 0.546603475513428,
+    "same_as_saved": 1.0
+  },
+  "gliner": {
+    "sent_per_s": 232.87342133605637,
+    "seconds": 2.1470891660000007,
+    "n": 500,
+    "method": "gliner",
+    "device": "NVIDIA L4",
+    "load_seconds": 20.54662160600003,
+    "strict_f1_subset": 0.13507109004739337,
+    "same_as_saved": 1.0
+  },
+  "qwen_k0": {
+    "sent_per_s": 30.18697209067726,
+    "seconds": 16.563436654000043,
+    "n": 500,
+    "method": "qwen_k0",
+    "device": "NVIDIA L4",
+    "load_seconds": 249.39885411499995,
+    "strict_f1_subset": 0.3652173913043478,
+    "same_as_saved": 0.978
+  },
+  "qwen_k10": {
+    "sent_per_s": 7.886603601123282,
+    "seconds": 63.39864728700013,
+    "n": 500,
+    "method": "qwen_k10",
+    "device": "NVIDIA L4",
+    "load_seconds": 82.14433044600014,
+    "strict_f1_subset": 0.4707482993197279,
+    "same_as_saved": 0.982
+  },
+  "nuextract_k10": {
+    "sent_per_s": 6.562821654590797,
+    "seconds": 76.18674197099995,
+    "n": 500,
+    "method": "nuextract_k10",
+    "device": "NVIDIA L4",
+    "load_seconds": 233.8843574130001,
+    "strict_f1_subset": 0.464935064935065,
+    "same_as_saved": 0.986
+  }
+}
