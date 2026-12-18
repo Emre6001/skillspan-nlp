@@ -247,3 +247,33 @@ display(pd.DataFrame({
                    "test strict F1": round(e["strict_f1_test"], 3)}
     for e in cost["methods"].values()}).T)
 display(Image(str(FIG / "size_cost_f1.png")))
+
+# %% [markdown]
+# ## 6. Explainability
+#
+# **Integrated Gradients** (Captum) on the fine-tuned JobBERT. Question: *why did the model give
+# label L to this word?* The target is the score (logit) of the predicted label at the word's first
+# sub-token. The baseline replaces every sub-token except [CLS]/[SEP] with [PAD]; 50 interpolation
+# steps, doubled when needed until the attributions add up to f(input) − f(baseline) within 5%
+# (completeness). Red bars push towards the label, blue bars against it. The five sentences come
+# from the qualitative table: three correct predictions and two "errors" where the gold label is
+# debatable. Five examples illustrate; they do not prove a general pattern.
+#
+# Computed by `scripts/run_explain.py` (CPU, needs the JobBERT checkpoint).
+
+# %%
+ig = io.read_json(RESULTS / "metrics" / "ig.json")
+display(pd.DataFrame([{"sentence": e["sent_id"], "word": e["word"], "predicted": e["label"], "gold": e["gold"],
+                       "steps": e["n_steps"], "completeness error": f"{e['relative_completeness_error']:.1%}",
+                       "why chosen": e["why"]} for e in ig["examples"]]))
+for n in range(1, len(ig["examples"]) + 1):
+    display(Image(str(FIG / f"ig_{n}.png")))
+
+# %% [markdown]
+# **UMAP of span vectors.** Each point is one gold test span: the mean of JobBERT's last layer over
+# its words (12 spans beyond the 128 sub-token limit are left out). Colour = gold type. SKILL and
+# KNOW mostly form separate regions, with a mixed border, the same border where the models make
+# their wrong-type errors. UMAP distorts distances, so only the rough grouping is meaningful.
+
+# %%
+display(Image(str(FIG / "umap_spans.png")))
