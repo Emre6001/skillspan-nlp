@@ -21,3 +21,13 @@ docs/oral/
 
 # local copy of the Google Drive results and model checkpoints
 Drive skillspan/
+# LaTeX build files (Overleaf builds the PDF)
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.log
+report/*.out
+report/*.fls
+report/*.fdb_latexmk
+report/report.pdf
+report/check.*

@@ -1,0 +1,459 @@
+% SkillSpan: fine-tune a small model or prompt an LLM?  NLP course project report, 2025-26.
+% Builds with the ACL style when acl.sty is present (Overleaf ACL template, or a local copy),
+% otherwise with a plain two-column layout so the draft always compiles.
+\documentclass[11pt]{article}
+\IfFileExists{acl.sty}{\usepackage[final]{acl}}{%
+  \usepackage[a4paper,margin=2.5cm,columnsep=0.6cm]{geometry}\twocolumn
+  \usepackage{natbib}\setcitestyle{authoryear,round}}
+\usepackage{times}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\IfFileExists{microtype.sty}{\usepackage{microtype}}{}
+\IfFileExists{upquote.sty}{\usepackage{inconsolata}}{\renewcommand{\ttdefault}{lmtt}}
+\setlength{\emergencystretch}{2em}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\graphicspath{{figures/}{../results/figures/}}
+\newcommand{\pending}[1]{\textcolor{red}{[#1]}}
+
+\title{Skill Extraction from Job Ads:\\Fine-Tune a Small Model or Prompt an LLM?}
+\author{Emre Karakas \\ % Student ID goes in Readme.txt, not in this public source
+  Natural Language Processing Report}
+
+\date{}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Companies and public employment services want to know which skills job ads ask for. We compare
+eight ways of extracting \textsc{Skill} and \textsc{Knowledge} spans from English job ads
+(SkillSpan): a dictionary, a CRF, fine-tuned BERT and the domain-adapted JobBERT, a zero-shot
+extractor (GLiNER2.5), and two prompted open LLMs (Qwen3-4B and the extraction specialist
+NuExtract3). Fine-tuned JobBERT is the best method (strict span F1 .590), significantly above
+the best prompted LLM (Qwen3-4B with 10 nearest-neighbour examples, .511) while being 87 times
+faster and about 80 times cheaper per ad. The LLMs' main weakness is precision: they label
+skills in sentences about the company or its benefits. A learning curve shows that JobBERT needs
+between 1{,}000 and 2{,}000 labelled sentences to beat the 10-shot LLM, and that domain
+pretraining helps most when labelled data is scarce. Integrated Gradients show that JobBERT
+uses sensible context cues (``to'' before a verb, ``you'') but no cues \emph{against} a label.
+\end{abstract}
+
+% =====================================================================
+\section{Introduction and domain}
+
+Job ads are the main public signal of what the labour market wants. Turning them into lists of
+skills supports job matching, career advice, curriculum design and labour-market statistics,
+for example in the European ESCO taxonomy. Doing this by hand does not scale, and keyword lists
+miss the varied ways skills are written (``communicate efficiently with stakeholders'',
+``a hands-on attitude'').
+
+Two families of NLP methods can do this today. A \emph{small encoder} such as BERT can be
+fine-tuned on a few thousand labelled sentences. A \emph{large language model} can be prompted
+with instructions and a few examples, with no training. The second option needs no labelled
+data, but it is slower and its outputs must be mapped back to the text. We ask which one a
+practitioner should choose, and why.
+
+\paragraph{Research questions.}
+\begin{itemize}\itemsep0pt
+\item[\textbf{RQ1}] Does a fine-tuned small encoder outperform a prompted LLM (zero- and
+  few-shot), for \textsc{Skill} and for \textsc{Knowledge}?
+\item[\textbf{RQ2}] How many labelled sentences does the fine-tuned model need before it beats
+  the few-shot LLM?
+\item[\textbf{RQ3}] Does domain pretraining (JobBERT vs.\ BERT) help, and most so with little data?
+\item[\textbf{RQ4}] What errors does each approach make, and what are the speed and cost trade-offs?
+\end{itemize}
+
+\paragraph{Contributions.} (i) A comparison of eight methods, from a dictionary to prompted LLMs,
+with the official splits, strict and partial span F1, and paired bootstrap tests; (ii) a
+learning curve against the LLM; (iii) an error analysis with qualitative examples and
+Integrated Gradients explanations; (iv) a speed and cost comparison on one GPU. Code, figures
+and all metrics are in the accompanying Colab notebook.
+
+% =====================================================================
+\section{Dataset}
+
+\paragraph{SkillSpan} \citep{zhang-etal-2022-skillspan} contains English job ads annotated by
+domain experts with two span types. A \textsc{Skill} is something a person can \emph{do}
+(``solve technical challenges'', ``assertive''); a \textsc{Knowledge} span is something a person
+\emph{knows} (``Python'', ``Excel'', ``accounting''). Ads come from two sources: \emph{tech}
+(StackOverflow) and \emph{house} (a job platform). We use the public release
+(\texttt{jjzha/skillspan} on Hugging Face) and its official train, validation and test splits.
+
+\begin{table}[t]
+\centering\small
+\resizebox{\linewidth}{!}{\begin{tabular}{lrrr}
+\toprule
+ & Train & Val. & Test \\
+\midrule
+Job ads & 140 & 58 & 65 \\
+Sentences & 4{,}800 & 3{,}174 & 3{,}569 \\
+Tokens & 93{,}453 & 40{,}057 & 42{,}786 \\
+Sentences with a span & 33\% & 29\% & 27\% \\
+\textsc{Skill} spans & 2{,}221 & 1{,}070 & 1{,}091 \\
+\textsc{Knowledge} spans & 2{,}805 & 1{,}043 & 1{,}157 \\
+Mean length \textsc{Skill} (words) & 4.5 & 4.5 & 3.9 \\
+Mean length \textsc{Knowledge} & 1.9 & 1.8 & 1.8 \\
+\bottomrule
+\end{tabular}}
+\caption{SkillSpan splits after merging the two annotation layers.}
+\label{tab:data}
+\end{table}
+
+\paragraph{Exploration} (Table~\ref{tab:data}). Two properties shape the task. First, \textbf{most
+sentences contain no span} (67--73\%): company descriptions, benefits and application
+instructions. A method must learn to stay silent. Second, \textbf{the two types differ in
+form}: \textsc{Knowledge} spans are short noun phrases (median one word), \textsc{Skill} spans
+are long verb or adjective phrases (mean 4.5 words), so exact boundaries are much harder for
+skills.
+
+\paragraph{Preprocessing.} The dataset stores skills and knowledge as two separate tag layers,
+which occasionally overlap. We merge them into one BIO sequence with five tags
+(\texttt{O}, \texttt{B/I-SKILL}, \texttt{B/I-KNOW}); on overlap the longer span is kept, and on
+a tie \textsc{Skill}. This removes 164 train, 50 validation and 17 test spans (under 1\% of
+test spans). Text is already tokenised; we do not lowercase or alter it.
+
+\paragraph{Duplicates.} 823 test sentences also appear verbatim in train (mostly boilerplate
+such as ``Apply now''), and only 53 of them contain a span. We keep the official split and
+report scores without these sentences as a check (Section~\ref{sec:errors}).
+
+% =====================================================================
+\section{Task and evaluation}
+
+The task is \textbf{span extraction}, framed as BIO sequence labelling: given a sentence, find
+every \textsc{Skill} and \textsc{Knowledge} span with its exact boundaries.
+
+\paragraph{Metrics.} The main metric is \textbf{strict span F1} (micro-averaged): a predicted
+span is correct only if its start, end and type all match a gold span. Strict matching fits the
+downstream use (a span is mapped to a taxonomy entry, so ``Excel'' and ``especially Excel'' are
+different answers) and is the metric of the SkillSpan paper. Because skill boundaries are often
+debatable, we also report \textbf{partial F1}, where a prediction counts if it overlaps a gold
+span of the same type. We give precision and recall, F1 per type, and F1 by span length and by
+source.
+
+\paragraph{Protocol.} All choices (learning rates, epochs, CRF regularisation, GLiNER labels and
+threshold, prompt design and few-shot strategy) were made on the validation set. The test set
+was used once per final method. Every fine-tuning run uses fixed seeds; LLMs decode with
+temperature 0.
+
+\paragraph{Significance.} We use a \textbf{paired bootstrap over job ads}: 1{,}000 resamples of
+the 65 test ads (seed 42), computing both methods' F1 on each resample. Resampling ads rather
+than sentences respects that sentences of one ad are not independent. We report 95\% confidence
+intervals and the share of resamples where the better method is not better (the $p$-value).
+
+% =====================================================================
+\section{Methods}
+
+We follow the course ladder from the simplest reasonable method to the strongest.
+
+\paragraph{Dictionary.} Every phrase seen as a span in training, lowercased, with its majority
+type; at test time the longest match is tagged first. A lexical floor.
+
+\paragraph{CRF} \citep{lafferty2001crf}. A linear-chain CRF over hand-made features of each word
+and its two neighbours on each side: lowercase form, 2- and 3-letter suffixes, word shape,
+capitalisation, digits, and spaCy POS tags. L1/L2 weights chosen on a 3$\times$3 grid
+(best $c_1{=}0.5$, $c_2{=}0.01$).
+
+\paragraph{BERT and JobBERT.} \texttt{bert-base-cased} \citep{devlin-etal-2019-bert} and
+\texttt{jobbert-base-cased}, the same architecture further pretrained on 3.2M job-ad sentences
+\citep{zhang-etal-2022-skillspan}. Both have 108M parameters and are fine-tuned as token
+classifiers: a linear layer on each word's first sub-token predicts its BIO tag. Learning rate
+from $\{2,3,5\}\cdot10^{-5}$ (best $5\cdot10^{-5}$ for both), up to 5 epochs keeping the epoch
+with the best validation strict F1, batch size 16, 10\% warm-up, weight decay 0.01, 128
+sub-tokens. One full run takes about three minutes on a Colab GPU.
+
+\paragraph{GLiNER2.5} \citep{zaratiana-etal-2024-gliner}. A 194M-parameter model that extracts
+spans for label names given at inference time, with no training. We compared label names with
+short descriptions and three confidence thresholds on validation (best: descriptions, 0.5).
+
+\paragraph{Prompted LLMs.} \textbf{Qwen3-4B-Instruct} \citep{qwen3}, a general 4B model, and
+\textbf{NuExtract3}, a 4.5B model already fine-tuned for information extraction. Qwen receives a
+system prompt that defines both types with examples and rules (``copy each span exactly'',
+``most sentences contain no skills: answer \texttt{[]}''), then $k$ solved examples as chat turns,
+then the sentence. Its output is constrained to JSON. NuExtract uses its own template. Few-shot
+examples always come from the training set. We compared $k\in\{0,5,10\}$ and three ways to
+choose them: \emph{random}; \emph{similar} (most similar by MiniLM sentence embeddings
+\citep{reimers-gurevych-2019-sentence}, with one in five span-free); and \emph{nearest} (the 10
+most similar, whatever their labels). Returned strings are mapped back to the tokens of the
+sentence by exact token match; a string not found in the sentence counts as a
+\emph{hallucinated} span and is dropped. Inference with vLLM \citep{kwon2023vllm} on one NVIDIA
+L4, greedy decoding, at most 256 new tokens.
+
+% =====================================================================
+\section{Experiments and results}
+
+\begin{table*}[t]
+\centering\small
+\resizebox{\linewidth}{!}{\begin{tabular}{llrrcccccc}
+\toprule
+Method & Approach & Params & Val.\ F1 & Test strict F1 [95\% CI] & \textsc{Skill} & \textsc{Know} & P & R & Partial F1\\
+\midrule
+Dictionary & lexical & -- & .149 & .184 [.155, .214] & .125 & .210 & .126 & .346 & .298 \\
+CRF & classical & -- & .390 & .381 [.343, .419] & .285 & .466 & .484 & .315 & .571 \\
+BERT & fine-tuned & 108M & .559 & .561 [.527, .593] & .484 & .631 & .535 & .590 & .756 \\
+JobBERT & fine-tuned & 108M & .573 & \textbf{.590} [.560, .617] & \textbf{.510} & \textbf{.659} & \textbf{.559} & .625 & \textbf{.780} \\
+GLiNER2.5 & zero-shot & 194M & .158 & .167 [.150, .187] & .099 & .245 & .132 & .229 & .302 \\
+Qwen3-4B, 0-shot & general LLM & 4.0B & .385 & .406 [.360, .450] & .302 & .509 & .460 & .364 & .575 \\
+Qwen3-4B, 10-shot & general LLM & 4.0B & .465 & .511 [.471, .548] & .437 & .581 & .446 & .600 & .662 \\
+NuExtract3, 10-shot & specialist LLM & 4.5B & .436 & .499 [.464, .531] & .427 & .570 & .412 & \textbf{.633} & .639 \\
+\bottomrule
+\end{tabular}}
+\caption{Main results. Strict span F1 unless marked; P/R are strict micro precision and recall
+on test. 10-shot uses the \emph{nearest} strategy. Confidence intervals: bootstrap over the 65
+test job ads.}
+\label{tab:main}
+\end{table*}
+
+\subsection{Prompt and few-shot choice (validation)}
+For Qwen3-4B, examples help and \emph{which} examples matters more than how many: strict F1 was
+.385 with 0 examples, .390/.409 with 5/10 random examples, .442/.448 with 5/10 similar
+examples, and .465 with the 10 nearest. The gain of nearest over similar is significant
+($p<.002$). We fixed \emph{nearest}, $k{=}10$, for both LLMs before running them on test.
+
+\subsection{Main comparison (RQ1)}
+Table~\ref{tab:main} and Figure~\ref{fig:headline} give the results. \textbf{The fine-tuned
+encoders are the best methods.} JobBERT beats the best LLM, 10-shot Qwen3-4B, by +.078 strict
+F1 (95\% CI [.052, .107], $p<.001$) and plain BERT beats it by +.050 ([.017, .083], $p=.002$).
+The gap holds for both types (\textsc{Skill} .510 vs.\ .437, \textsc{Knowledge} .659 vs.\ .581)
+and under partial matching (.780 vs.\ .662), so it is not only a matter of boundaries.
+
+\textbf{Few-shot examples matter more than LLM specialisation.} Ten examples raise Qwen3-4B by
++.105 ($p<.001$); zero-shot Qwen is not significantly better than the CRF ($p=.29$). The
+extraction specialist NuExtract3 ties with Qwen on test (+.012 for Qwen, $p=.37$), even though
+Qwen was better on validation. The zero-shot GLiNER2.5 is the weakest method, below the
+dictionary: SkillSpan's notion of a skill (long, sentence-specific phrases) is far from the
+named-entity style spans it was trained to find.
+
+The LLMs' profile is \textbf{high recall, low precision}: NuExtract has the highest recall of
+all methods (.633) but precision .412, against JobBERT's .559.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{size_cost_f1.png}
+\caption{Test strict F1 against model size; marker area is proportional to the cost per 1{,}000
+ads. The CRF is shown as a reference line.}
+\label{fig:headline}
+\end{figure}
+
+\subsection{Learning curve (RQ2, RQ3)}
+We trained BERT and JobBERT on random subsets of 100 to 4{,}800 training sentences (three seeds
+up to 500 sentences, at least 300 training steps; one seed above) with the learning rate chosen
+on the full data, and evaluated each on test (Figure~\ref{fig:curve}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{learning_curve.png}
+\caption{Test strict F1 against the number of training sentences (mean of three seeds up to
+500). Horizontal lines: the prompted LLMs, which use no training beyond 10 examples.}
+\label{fig:curve}
+\end{figure}
+
+\textbf{RQ2.} JobBERT passes the 10-shot LLM (.511) between 1{,}000 sentences (.495) and
+2{,}000 (.529); BERT only with the full training set (.493 at 2{,}000, .561 at 4{,}800). Against
+zero-shot Qwen (.406), 500 sentences suffice for JobBERT (.450) and 1{,}000 for BERT (.431).
+In other words, a few hundred to two thousand labelled sentences (roughly 15--60 job ads) are
+worth more than a 4B LLM with 10 examples.
+
+\textbf{RQ3.} Domain pretraining helps at every size, and \textbf{most with little data}: JobBERT
+leads BERT by +.050 at 100 sentences, +.071 at 500 and +.064 at 1{,}000, but only +.036 at
+2{,}000 and +.028 with all data. On full data the gap is small but significant ($p=.008$).
+Sizes above 500 use one seed, so their exact values are less certain.
+
+\subsection{Errors (RQ4)}
+\label{sec:errors}
+We classify every predicted span as \emph{correct}; \emph{boundary} (overlaps a gold span of the
+same type); \emph{wrong type} (overlaps only spans of the other type); or \emph{spurious}
+(touches no gold span), and every gold span that no prediction touches as \emph{missed}
+(Table~\ref{tab:errors}, Figure~\ref{fig:errors}).
+
+\begin{table}[t]
+\centering\small
+\resizebox{\linewidth}{!}{\begin{tabular}{lrrrrr}
+\toprule
+ & Corr. & Bound. & Type & Spur. & Missed \\
+\midrule
+CRF & 707 & 389 & 77 & 289 & 944 \\
+JobBERT & 1{,}404 & 554 & 156 & 399 & 202 \\
+Qwen 0-shot & 819 & 415 & 159 & 389 & 828 \\
+Qwen 10-shot & 1{,}348 & 464 & 174 & 1{,}038 & 256 \\
+NuExtract3 & 1{,}423 & 496 & 241 & 1{,}295 & 164 \\
+\bottomrule
+\end{tabular}}
+\caption{Error categories on test (2{,}248 gold spans). Each predicted span is correct,
+boundary, wrong type or spurious; gold spans no prediction touches are missed.}
+\label{tab:errors}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{errors_by_type.png}
+\caption{Error categories per method on test.}
+\label{fig:errors}
+\end{figure}
+
+\paragraph{Spurious spans are the LLMs' main error.} The 10-shot LLMs find as many correct spans
+as JobBERT, but produce 2.6--3.2 times as many spurious ones. Of the 2{,}595 test sentences
+without any gold span, JobBERT predicts something in 125, 10-shot Qwen in 408 and NuExtract in
+485. Reading these cases (Section~\ref{sec:qual}) shows a consistent pattern: the LLMs label
+skill-like words in sentences about the company, its products or its benefits, while SkillSpan annotates only what is asked of the candidate. Our
+prompt did not state this rule, which likely explains part of the gap (Limitations). Zero-shot
+Qwen is cautious instead: few spurious spans but 828 missed.
+
+\paragraph{Boundaries.} Boundary errors are frequent for every method (464--554 for the neural
+ones). JobBERT's boundary spans are mostly \emph{too short} (356 vs.\ 181 too long), the LLMs'
+are balanced (Qwen: 232 vs.\ 222). All methods lose accuracy on longer spans: JobBERT's strict F1
+falls from .641 on one-word spans to .515 on spans of four or more words, Qwen's from .606 to
+.417. Long \textsc{Skill} spans, whose limits are often a matter of convention (does
+``independently'' belong to the skill?), are the hardest part of the task for all approaches.
+
+\paragraph{Type confusion and source.} Among the neural methods, wrong-type errors are rarer (142--241) and
+most frequent for NuExtract. All methods do better on \emph{tech} ads than on \emph{house} ads (JobBERT .640 vs.\
+.529, Qwen .578 vs.\ .430): tech ads list concrete tools, house ads describe soft skills in
+free text.
+
+\paragraph{Robustness checks.} Removing the 823 test sentences duplicated in train changes
+strict F1 by at most .016 (JobBERT .587, Qwen 10-shot .506, CRF .365); the ranking is unchanged.
+The LLMs almost always return valid JSON (at most 4 failures in 3{,}569 sentences), but about
+5\% of the strings they return are not found in the sentence: some are genuine inventions,
+others differ from the text only by attached punctuation (``pro-active'' vs.\ the token
+``pro-active;''). A punctuation-tolerant matcher would recover these strings but \emph{lower}
+strict F1 slightly (Qwen .511 to .504), because most recovered strings are boundary or spurious
+errors, so we kept exact matching.
+
+\subsection{Qualitative analysis}
+\label{sec:qual}
+We studied 12 test sentences in detail, comparing BERT, JobBERT and 10-shot Qwen with the gold
+labels (table in the notebook). Four patterns recur:
+\begin{enumerate}\itemsep0pt
+\item \textbf{Company and benefit sentences.} LLMs extract ``value propositions'' or company
+activities as skills; the encoders, trained on the annotation, stay silent.
+\item \textbf{Inconsistent gold labels.} ``Assertive'' is a gold \textsc{Skill} in one ad but
+``outgoing'' is unlabelled in another; ``AWS'' is \textsc{Knowledge} in 28 of 34 training
+occurrences but unlabelled in one test sentence. Some ``errors'' are annotation noise.
+\item \textbf{Boundaries around ``and''.} Coordinated skills (two verbs sharing one object) are
+split differently by every method and sometimes by the annotators.
+\item \textbf{Token-level decisions.} Encoders occasionally break one span into pieces, since
+each word is labelled separately and no CRF layer enforces valid sequences.
+\end{enumerate}
+
+\subsection{Explainability}
+We applied Integrated Gradients \citep{sundararajan2017axiomatic} (Captum,
+\citealp{kokhlikyan2020captum}) to JobBERT on five test sentences: three correct predictions
+and two ``errors'' from the qualitative study. The target is the logit of the predicted label at
+the word's first sub-token; the baseline replaces all sub-tokens except \texttt{[CLS]} and
+\texttt{[SEP]} with \texttt{[PAD]}; attributions are summed per word. We started with 50
+integration steps and doubled them until the attributions added up to $f(x)-f(\text{baseline})$
+within 5\% (completeness; final errors 0.4--4.3\%, up to 200 steps).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.33\textwidth]{ig_1.png}\hfill
+\includegraphics[width=0.65\textwidth]{ig_5.png}
+\caption{Integrated Gradients for JobBERT. Red pushes towards the predicted label, blue against.
+Left: correct \textsc{Skill} at ``solve''. Right: \textsc{Skill} at ``outgoing'' where the gold
+label is \texttt{O}.}
+\label{fig:ig}
+\end{figure*}
+
+Figure~\ref{fig:ig} shows two of them. For ``You like to \textbf{solve} technical challenges
+independently'', the strongest evidence for \texttt{B-SKILL} is the word \emph{before} it,
+``to'' (+3.4), more than ``solve'' itself (+2.7), and words to the right (``technical'') also
+contribute: the model uses the ``to + verb'' pattern and bidirectional context. In
+``Excel'' (correct \textsc{Knowledge}) and ``outgoing'', the distant word ``you'' pushes towards
+the label (+1.8, +2.2): the model has learned that skills appear in sentences about the
+candidate. But the reverse cue is missing: in a company sentence where JobBERT tags ``AWS'',
+``We'' has an attribution of 0.00. ``Outgoing'' is labelled for the same reasons as the gold
+skill ``Assertive'', which supports the view that this error comes from inconsistent gold
+labels. ``Fun'' pushes against the label ($-1.6$), consistent with its use for company culture
+in training.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\columnwidth]{umap_spans.png}
+\caption{UMAP of JobBERT span vectors (mean last-layer state of the span's words) for 2{,}236
+test gold spans.}
+\label{fig:umap}
+\end{figure}
+
+A UMAP projection \citep{mcinnes2018umap} of JobBERT's span representations
+(Figure~\ref{fig:umap}) shows \textsc{Skill} and \textsc{Knowledge} in mostly separate regions
+with a mixed border, where the wrong-type errors occur. These five explanations illustrate the
+model's behaviour; they are hand-picked and do not prove general patterns.
+
+\subsection{Speed and cost (RQ4)}
+We timed every method on the same 500 test sentences on one NVIDIA L4 (the dictionary and CRF
+on CPU), after a warm-up and without model loading time (Table~\ref{tab:cost}). The encoders
+process about 690 sentences per second, 87 times more than 10-shot Qwen (7.9/s). With 54.9
+sentences per ad on average, 1{,}000 ads take 1.3 minutes with JobBERT and almost two hours
+with Qwen. Ten examples make the prompt long and slow Qwen down 3.8 times compared with
+zero-shot. Converted with the Colab price of an L4 (2.73 compute units per hour), the cost per
+1{,}000 ads is a fraction of a cent for the encoders and about 16--19 cents for the 10-shot LLMs.
+Absolute prices are small, but the ratio grows linearly with volume.
+
+\begin{table}[t]
+\centering\small
+\resizebox{\linewidth}{!}{\begin{tabular}{lrrr}
+\toprule
+Method & Sent./s & Min.\ / 1k ads & € / 1k ads \\
+\midrule
+CRF (CPU) & 543 & 1.7 & -- \\
+BERT & 695 & 1.3 & 0.002 \\
+JobBERT & 685 & 1.3 & 0.002 \\
+GLiNER2.5 & 233 & 3.9 & 0.005 \\
+Qwen3-4B 0-shot & 30.2 & 30.3 & 0.041 \\
+Qwen3-4B 10-shot & 7.9 & 116.0 & 0.159 \\
+NuExtract3 10-shot & 6.6 & 139.4 & 0.191 \\
+\bottomrule
+\end{tabular}}
+\caption{Throughput on one L4 (500 test sentences). Cost uses Colab compute units;
+\pending{provisional price, to be confirmed}.}
+\label{tab:cost}
+\end{table}
+
+% =====================================================================
+\section{Conclusions}
+
+\textbf{RQ1.} When a few thousand labelled sentences exist, \textbf{fine-tune a small encoder}.
+JobBERT is significantly better than every prompted LLM, for both span types and under strict
+and partial matching.
+
+\textbf{RQ2.} The LLM is competitive only in the low-data regime: JobBERT needs between 1{,}000
+and 2{,}000 labelled sentences to beat 10-shot Qwen3-4B, and about 500 to beat zero-shot. With no
+labelled data at all, a prompted LLM with good examples is the better start.
+
+\textbf{RQ3.} Domain pretraining helps, most with little data (+.07 at 500 sentences, +.03 with
+all data).
+
+\textbf{RQ4.} The LLMs fail mainly by \textbf{over-extracting} in sentences about the company,
+not by inventing text; all methods struggle with the boundaries of long skill spans. The
+encoders are also two orders of magnitude faster and cheaper. For prompting, choosing the most
+similar training examples mattered more than using an extraction-specialised LLM.
+
+\paragraph{Future work.} (i) A prompt that states SkillSpan's rule (only what is asked of the
+candidate) or gives the LLM the surrounding sentences, evaluated on validation; (ii) a CRF layer
+on top of JobBERT to avoid broken spans; (iii) an agent pipeline that maps extracted spans to the
+ESCO taxonomy; (iv) more seeds for the larger learning-curve sizes.
+
+\section*{Limitations}
+\begin{itemize}\itemsep0pt
+\item \textbf{Prompt coverage.} Our prompt did not tell the LLMs to ignore company and benefit
+sentences. A better prompt would likely raise their precision; we did not tune it on test.
+\item \textbf{Exact matching} of LLM outputs penalises attached punctuation; we kept it because
+the tolerant alternative scored slightly lower.
+\item \textbf{Annotation noise.} Inconsistent gold labels cap all scores and blur boundary errors.
+\item \textbf{Single runs.} Full-data models and learning-curve sizes above 500 use one seed;
+LLM results use one prompt.
+\item \textbf{Explanations.} Five hand-picked IG examples with one baseline illustrate; they
+are not a systematic analysis.
+\item \textbf{Cost} depends on the provider's price and on one GPU type; only ratios transfer.
+\item \textbf{Scope.} English job ads from two sources; results may differ in other languages
+or ad styles.
+\end{itemize}
+
+% acl.sty sets the acl_natbib style itself; set one only without it
+\IfFileExists{acl.sty}{}{\bibliographystyle{plainnat}}
+\bibliography{references}
+
+\end{document}
