@@ -27,7 +27,6 @@ dependencies = [
 llm = ["vllm"]
 gliner = ["gliner2"]
 explain = ["captum", "umap-learn"]
-agent = ["langgraph", "gradio"]
 dev = ["pytest", "jupytext", "nbconvert", "ipykernel"]
 
 [tool.setuptools]
