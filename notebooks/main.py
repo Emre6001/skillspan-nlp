@@ -22,10 +22,11 @@
 # 2. How much labelled data does fine-tuning need to beat the LLM? (learning curve)
 # 3. Does domain-adaptive pretraining (JobBERT vs BERT) help, especially with little data?
 # 4. What errors does each approach make, and what does each cost to run?
-# 5. (optional) Does an agent pipeline beat its components?
 #
-# The notebook loads cached results from `results/` by default. Set a `RECOMPUTE_*` flag to
-# `True` to rerun that part (needs a GPU for fine-tuning and LLM sections).
+# This notebook presents and analyses the results saved in `results/`. They are produced by the
+# code in this repository: `skillspan_nlp/` (the methods) and `scripts/` (one script per
+# experiment). The GPU runs (fine-tuning, learning curve, LLMs, timing) are in
+# `notebooks/Colab_Runs.ipynb`; each section below names the script that computed it.
 
 # %% [markdown]
 # ## 0. Setup
@@ -35,7 +36,7 @@ import os
 import sys
 
 IN_COLAB = "google.colab" in sys.modules
-REPO_URL = "https://github.com/Emre6001/skillspan-nlp"  # set once the repo exists
+REPO_URL = "https://github.com/Emre6001/skillspan-nlp"
 REPO_DIR = "skillspan-nlp"
 
 if IN_COLAB and not os.path.exists(REPO_DIR):
@@ -44,11 +45,6 @@ if IN_COLAB and not os.path.exists(REPO_DIR):
     os.system("pip install -q -e .")
 elif os.path.basename(os.getcwd()) == "notebooks":
     os.chdir("..")  # run from the repo root locally
-
-# Recompute flags (False = load cached results from results/)
-RECOMPUTE_BASELINES = False
-RECOMPUTE_FINETUNE = False
-RECOMPUTE_LLM = False
 
 # %%
 from IPython.display import Image, Markdown, display
@@ -124,7 +120,10 @@ print(f"{len(dups)} of {len(splits['test'])} test sentences also occur in train 
       f"({dups_with_span} of them contain a span).")
 
 # %% [markdown]
-# ## 3. Results so far
+# ## 3. Results
+#
+# Computed by `scripts/run_baselines.py`, `run_gliner.py`, `run_finetune.py` and `run_llm.py`
+# (the last two on a GPU, through `notebooks/Colab_Runs.ipynb`).
 #
 # F1 on the **test** set (3,569 sentences). *Strict* needs the exact span and type; *partial*
 # needs the same type and any overlap. *micro* covers both types together. Settings were
@@ -224,6 +223,8 @@ display(Markdown((RESULTS / "metrics" / "qualitative.md").read_text(encoding="ut
 
 # %% [markdown]
 # ## 5. Speed and cost
+#
+# Computed by `scripts/run_timing.py` (one L4 GPU) and `scripts/run_cost.py`.
 #
 # Every method labelled the same 500 test sentences (seed 42) on one Colab **L4** GPU; the
 # dictionary and the CRF ran on the CPU. Model loading is not timed, and 20 warm-up sentences come

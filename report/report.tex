@@ -12,6 +12,7 @@
 \IfFileExists{upquote.sty}{\usepackage{inconsolata}}{\renewcommand{\ttdefault}{lmtt}}
 \setlength{\emergencystretch}{2em}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{amsmath}
@@ -275,6 +276,7 @@ same type); \emph{wrong type} (overlaps only spans of the other type); or \emph{
  & Corr. & Bound. & Type & Spur. & Missed \\
 \midrule
 CRF & 707 & 389 & 77 & 289 & 944 \\
+BERT & 1{,}327 & 580 & 142 & 431 & 261 \\
 JobBERT & 1{,}404 & 554 & 156 & 399 & 202 \\
 Qwen 0-shot & 819 & 415 & 159 & 389 & 828 \\
 Qwen 10-shot & 1{,}348 & 464 & 174 & 1{,}038 & 256 \\
@@ -301,7 +303,7 @@ skill-like words in sentences about the company, its products or its benefits, w
 prompt did not state this rule, which likely explains part of the gap (Limitations). Zero-shot
 Qwen is cautious instead: few spurious spans but 828 missed.
 
-\paragraph{Boundaries.} Boundary errors are frequent for every method (464--554 for the neural
+\paragraph{Boundaries.} Boundary errors are frequent for every method (464--580 for the neural
 ones). JobBERT's boundary spans are mostly \emph{too short} (356 vs.\ 181 too long), the LLMs'
 are balanced (Qwen: 232 vs.\ 222). All methods lose accuracy on longer spans: JobBERT's strict F1
 falls from .641 on one-word spans to .515 on spans of four or more words, Qwen's from .606 to
@@ -324,8 +326,32 @@ errors, so we kept exact matching.
 
 \subsection{Qualitative analysis}
 \label{sec:qual}
+
+\begin{table*}[t]
+\centering\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}p{0.32\textwidth}}
+\toprule
+Gold & JobBERT & Qwen3-4B, 10-shot & Comment \\
+\midrule
+Our product needs to handle information at massive scale \ldots\ (no span) & (no span) &
+\ldots\ to [handle information at massive scale]$_S$ \ldots & Spurious for Qwen: the phrase looks
+like a skill, but the subject is the product, not the candidate. \\ \addlinespace
+You like to [solve technical challenges independently]$_S$ & same as gold &
+\ldots\ [solve technical challenges]$_S$ independently & Boundary: wrong under strict F1, right
+under partial. Is ``independently'' part of the skill? \\ \addlinespace
+{}[Assertive]$_S$ and [pro-active;]$_S$ & same as gold & [Assertive]$_S$ and pro-active; & Qwen returned
+``pro-active'', which does not match the token ``pro-active;'' (exact matching). \\ \addlinespace
+Java/J2EE [Python]$_K$ [Go]$_K$ [React]$_K$ & also [Java/J2EE]$_K$ & same as gold & The gold
+probably misses Java/J2EE; JobBERT's span is counted as spurious. \\
+\bottomrule
+\end{tabular}
+\caption{Four of the twelve test sentences studied. Spans in brackets; $S$ = \textsc{Skill},
+$K$ = \textsc{Knowledge}.}
+\label{tab:qual}
+\end{table*}
 We studied 12 test sentences in detail, comparing BERT, JobBERT and 10-shot Qwen with the gold
-labels (table in the notebook). Four patterns recur:
+labels; Table~\ref{tab:qual} shows four of them, and the notebook has all twelve. Four
+patterns recur:
 \begin{enumerate}\itemsep0pt
 \item \textbf{Company and benefit sentences.} LLMs extract ``value propositions'' or company
 activities as skills; the encoders, trained on the annotation, stay silent.
