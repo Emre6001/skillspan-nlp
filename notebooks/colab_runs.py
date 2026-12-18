@@ -26,23 +26,14 @@ drive.mount("/content/drive")
 import os
 import subprocess
 
-REPO_URL = "https://github.com/Emre6001/skillspan-nlp"  # set once the repo exists
-BRANCH = "build/skillspan"
+REPO_URL = "https://github.com/Emre6001/skillspan-nlp"  # public repository
+BRANCH = "main"
 CODE = "/content/skillspan-nlp"
-
-token = None
-try:  # private repo: add a GitHub token as a Colab secret named GH_TOKEN (key icon, left bar)
-    from google.colab import userdata
-
-    token = userdata.get("GH_TOKEN")
-except Exception:
-    pass
-url = REPO_URL.replace("https://", f"https://{token}@") if token else REPO_URL
 
 if os.path.exists(CODE):
     subprocess.run(["git", "-C", CODE, "pull", "-q"], check=True)
 else:
-    subprocess.run(["git", "clone", "-q", "-b", BRANCH, url, CODE], check=True)
+    subprocess.run(["git", "clone", "-q", "-b", BRANCH, REPO_URL, CODE], check=True)
 os.chdir(CODE)
 subprocess.run(["pip", "install", "-q", "-e", "."], check=True)
 subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv"])
