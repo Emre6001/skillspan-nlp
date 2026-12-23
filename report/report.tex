@@ -80,7 +80,7 @@ and all metrics are in the accompanying Colab notebook.
 domain experts with two span types. A \textsc{Skill} is something a person can \emph{do}
 (``solve technical challenges'', ``assertive''); a \textsc{Knowledge} span is something a person
 \emph{knows} (``Python'', ``Excel'', ``accounting''). Ads come from two sources: \emph{tech}
-(StackOverflow) and \emph{house} (a job platform). We use the public release
+(StackOverflow) and \emph{house} (an in-house collection of varied job ads). We use the public release
 (\texttt{jjzha/skillspan} on Hugging Face) and its official train, validation and test splits.
 
 \begin{table}[t]
@@ -219,6 +219,12 @@ encoders are the best methods.} JobBERT beats the best LLM, 10-shot Qwen3-4B, by
 F1 (95\% CI [.052, .107], $p<.001$) and plain BERT beats it by +.050 ([.017, .083], $p=.002$).
 The gap holds for both types (\textsc{Skill} .510 vs.\ .437, \textsc{Knowledge} .659 vs.\ .581)
 and under partial matching (.780 vs.\ .662), so it is not only a matter of boundaries.
+
+\textbf{The scores are in line with the original paper.} \citet{zhang-etal-2022-skillspan} report
+a test strict F1 of .597 for JobBERT and .582 for BERT on both types together (means over five
+seeds, one model per type), against our .590 and .561. The comparison is only indicative: their
+test set also contains a third source that could not be released. It suggests that a strict F1
+near .60 is the usual level for this task and not a weakness of our training.
 
 \textbf{Few-shot examples matter more than LLM specialisation.} Ten examples raise Qwen3-4B by
 +.105 ($p<.001$); zero-shot Qwen is not significantly better than the CRF ($p=.29$). The
@@ -468,7 +474,9 @@ ESCO taxonomy; (iv) more seeds for the larger learning-curve sizes.
 sentences. A better prompt would likely raise their precision; we did not tune it on test.
 \item \textbf{Exact matching} of LLM outputs penalises attached punctuation; we kept it because
 the tolerant alternative scored slightly lower.
-\item \textbf{Annotation noise.} Inconsistent gold labels cap all scores and blur boundary errors.
+\item \textbf{Annotation noise.} Even the expert annotators agree only substantially, not perfectly
+(Fleiss' $\kappa$ .70--.75, \citealp{zhang-etal-2022-skillspan}). Inconsistent gold labels limit all
+scores and blur boundary errors.
 \item \textbf{Single runs.} Full-data models and learning-curve sizes above 500 use one seed;
 LLM results use one prompt.
 \item \textbf{Explanations.} Five hand-picked IG examples with one baseline illustrate; they

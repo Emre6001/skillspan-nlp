@@ -121,7 +121,7 @@ text(s, [
   { text: "Skills are long, knowledge is short: SKILL spans average 4.5 words, KNOWLEDGE 1.9, so skill boundaries are much harder", options: { bullet: true, breakLine: true } },
   { text: "Labels as BIO tags per word: B-SKILL, I-SKILL, B-KNOW, I-KNOW, O", options: { bullet: true } },
 ], { x: 0.9, y: 4.8, w: 11.5, h: 1.7, paraSpaceAfter: 6 });
-s.addNotes("SkillSpan has 263 job ads from two sources, tech ads from StackOverflow and ads from a job platform, labelled by domain experts. I use the official splits. Two things make the task hard. First, about 70 percent of sentences have no span at all, so a method has to learn to stay silent. Second, skills are long phrases, 4.5 words on average, while knowledge spans are mostly one word like Python. I turned the labels into BIO tags: B for the first word of a span, I for the following words, O for outside.");
+s.addNotes("SkillSpan has 263 job ads from two sources, tech ads from StackOverflow and an in-house collection of varied ads, labelled by domain experts. I use the official splits. Two things make the task hard. First, about 70 percent of sentences have no span at all, so a method has to learn to stay silent. Second, skills are long phrases, 4.5 words on average, while knowledge spans are mostly one word like Python. I turned the labels into BIO tags: B for the first word of a span, I for the following words, O for outside.");
 
 // ---------- 4. evaluation ----------
 s = pres.addSlide({ masterName: "CONTENT" });
@@ -183,9 +183,10 @@ text(s, [
   { text: " ", options: { fontSize: 8, breakLine: true } },
   { text: "Holds for both types and under partial F1 (.780 vs .662)", options: { bullet: true, breakLine: true } },
   { text: "10 examples add +.105 to Qwen; 0-shot ties the CRF", options: { bullet: true, breakLine: true } },
-  { text: "Specialist NuExtract3 ties general Qwen (p = .37)", options: { bullet: true } },
+  { text: "Specialist NuExtract3 ties general Qwen (p = .37)", options: { bullet: true, breakLine: true } },
+  { text: "In line with the SkillSpan paper: JobBERT .597 on its larger test set", options: { bullet: true } },
 ], { x: 8.8, y: 1.75, w: 3.6, h: 4.8, fontSize: 15, paraSpaceAfter: 6 });
-s.addNotes("These are the test results. The two fine-tuned encoders are best: JobBERT .590 and BERT .561. The best LLM, Qwen with ten examples, reaches .511. JobBERT's lead of 7.8 points is significant, and it holds for both span types and also under partial matching, so it is not only about boundaries. Examples matter a lot for the LLM: they add more than ten points, and without them Qwen is only as good as the CRF. Surprisingly, the extraction specialist NuExtract does not beat the general Qwen. GLiNER is last: SkillSpan's long skills are far from the named-entity spans it was built for.");
+s.addNotes("These are the test results. The two fine-tuned encoders are best: JobBERT .590 and BERT .561. The best LLM, Qwen with ten examples, reaches .511. JobBERT's lead of 7.8 points is significant, and it holds for both span types and also under partial matching, so it is not only about boundaries. Examples matter a lot for the LLM: they add more than ten points, and without them Qwen is only as good as the CRF. Surprisingly, the extraction specialist NuExtract does not beat the general Qwen. GLiNER is last: SkillSpan's long skills are far from the named-entity spans it was built for. Is .59 low? The original paper reports about .60 for the same model, on a slightly larger test set, so this is the normal level for a strict metric on this task.");
 
 // ---------- 7. prompting ----------
 s = pres.addSlide({ masterName: "CONTENT" });
