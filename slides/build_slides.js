@@ -283,11 +283,11 @@ s.addNotes("To see why JobBERT decides, I used Integrated Gradients on five sent
 
 // ---------- 12. speed and cost ----------
 s = pres.addSlide({ masterName: "CONTENT" });
-s.addText("87 times faster, about 80 times cheaper", { placeholder: "title" });
+s.addText("87 times faster and cheaper on the same GPU", { placeholder: "title" });
 const cost = [
-  ["JobBERT", "685", "1.3 min", "€0.002", C.text1],
-  ["Qwen3-4B 10-shot", "7.9", "116 min", "€0.16", C.text1],
-  ["NuExtract3 10-shot", "6.6", "139 min", "€0.19", C.text1],
+  ["JobBERT", "685", "1.3 min", "€0.007", C.text1],
+  ["Qwen3-4B 10-shot", "7.9", "116 min", "€0.60", C.text1],
+  ["NuExtract3 10-shot", "6.6", "139 min", "€0.72", C.text1],
 ];
 const heads = ["", "sentences / s", "per 1,000 ads", "cost / 1,000 ads"];
 heads.forEach((h, j) => text(s, h, { x: 0.6 + (j === 0 ? 0 : 3.4 + (j - 1) * 3.1), y: 1.6, w: 3.0, h: 0.4, fontSize: 14, color: "5E5E5E", bold: true }));
@@ -298,9 +298,9 @@ cost.forEach(([m, sps, mins, eur, col], i) => {
   [sps, mins, eur].forEach((v, j) => text(s, v, { x: 4.0 + j * 3.1, y: y + 0.18, w: 3.0, h: 0.8, fontSize: 30, bold: true,
     color: col, fontFace: THEME.headFontFace }));
 });
-text(s, "One NVIDIA L4, same 500 test sentences, after warm-up. 54.9 sentences per ad. Cost from Colab compute units (2.73 per hour); the price per unit is provisional. Ten examples make Qwen's prompt long: 3.8 times slower than 0-shot.",
+text(s, "One NVIDIA L4, same 500 test sentences, after warm-up. 54.9 sentences per ad. Cost from Colab compute units: 2.73 per hour, €11.38 per 100 units (Dec 2026). Ten examples make Qwen's prompt long: 3.8 times slower than 0-shot.",
   { x: 0.6, y: 6.25, w: 12.1, h: 0.6, fontSize: 13, color: "5E5E5E" });
-s.addNotes("Speed and cost on the same GPU. JobBERT processes 685 sentences per second, the ten-shot LLMs fewer than eight. For a thousand job ads that is about a minute against two hours. In money the amounts are small, a fraction of a cent against 16 to 19 cents per thousand ads, but the ratio, about 80 times, grows with volume. The examples that make the LLM accurate also make it slow, because they make every prompt long.");
+s.addNotes("Speed and cost on the same GPU. JobBERT processes 685 sentences per second, the ten-shot LLMs fewer than eight. For a thousand job ads that is about a minute against two hours. In money the amounts are small, less than one cent against 60 to 72 cents per thousand ads, but the difference grows with volume. On the same GPU, 87 times faster also means 87 times cheaper. The examples that make the LLM accurate also make it slow, because they make every prompt long.");
 
 // ---------- 13. conclusions ----------
 s = pres.addSlide({ masterName: "DARK_LIST" });
@@ -309,7 +309,7 @@ s.addText([
   ...[["RQ1", "JobBERT beats every prompted LLM, for both types, strict and partial"],
       ["RQ2", "The LLM is the better start with no data; JobBERT passes it after 1–2k sentences"],
       ["RQ3", "Domain pretraining helps, most with little data"],
-      ["RQ4", "LLMs over-extract in company sentences; all struggle with long skill boundaries; encoders are ~80× cheaper"]]
+      ["RQ4", "LLMs over-extract in company sentences; all struggle with long skill boundaries; encoders are 87× cheaper"]]
     .flatMap(([q, a]) => [{ text: `${q}   `, options: { bold: true, color: C.text1, bullet: true } }, { text: a, options: { breakLine: true } }]),
   { text: "Next   ", options: { bold: true, color: C.text1, bullet: true } },
   { text: "a prompt that states the annotation rule, a CRF layer on JobBERT, mapping spans to ESCO" },

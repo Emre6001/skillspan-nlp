@@ -12,17 +12,13 @@ from skillspan_nlp import analysis, io
 from skillspan_nlp.cost import cost_per_1k_ads, sents_per_ad
 from skillspan_nlp.data import load_split
 
-# PROVISIONAL price: 165.60 TRY per 100 compute units, as Colab's pricing page showed it to a
-# browser that was not signed in, outside Italy. Prices differ by region; replace with the price the
-# signed-in (Italian) account shows. Converted to euro with the ECB reference rate of the same day.
-TRY_PER_UNIT = 165.60 / 100
-EUR_TRY = 55.0911
-PRICE = {"price_per_unit": TRY_PER_UNIT / EUR_TRY, "currency": "EUR",
-         "offer": "Pay As You Go, 100 compute units for 165.60 TRY (location-based, not signed in)",
-         "provisional": True,
-         "url": "https://colab.research.google.com/signup", "accessed": "2026-12-03",
-         "price_per_unit_try": TRY_PER_UNIT, "eur_try_rate": EUR_TRY, "rate_date": "2026-12-03",
-         "rate_url": "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html"}
+# Colab's own signup page showed no pay-as-you-go price to us in Italy (2026-12-29), so this is the
+# euro price, tax included, that a published article read on that page from Portugal on 2026-12-25.
+# (US list price: 9.99 USD.) Prices differ by region; the ratios between methods do not depend on it.
+PRICE = {"price_per_unit": 11.38 / 100, "currency": "EUR",
+         "offer": "Pay As You Go, 100 compute units for 11.38 EUR (Portugal, tax included)",
+         "url": "https://fastero.com/blog/colab-compute-units", "price_date": "2026-12-25",
+         "accessed": "2026-12-29"}
 
 # method in timing.json -> (display name, name in significance.json, parameters, approach)
 # Parameters: fine-tuned checkpoints counted from model.safetensors; others from the Hugging Face

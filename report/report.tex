@@ -18,7 +18,6 @@
 \usepackage{amsmath}
 \usepackage{hyperref}
 \graphicspath{{figures/}{../results/figures/}}
-\newcommand{\pending}[1]{\textcolor{red}{[#1]}}
 
 \title{Skill Extraction from Job Ads:\\Fine-Tune a Small Model or Prompt an LLM?}
 \author{Emre Karakas \\ % Student ID goes in Readme.txt, not in this public source
@@ -35,7 +34,7 @@ eight ways of extracting \textsc{Skill} and \textsc{Knowledge} spans from Englis
 extractor (GLiNER2.5), and two prompted open LLMs (Qwen3-4B and the extraction specialist
 NuExtract3). Fine-tuned JobBERT is the best method (strict span F1 .590), significantly above
 the best prompted LLM (Qwen3-4B with 10 nearest-neighbour examples, .511) while being 87 times
-faster and about 80 times cheaper per ad. The LLMs' main weakness is precision: they label
+faster and cheaper per ad. The LLMs' main weakness is precision: they label
 skills in sentences about the company or its benefits. A learning curve shows that JobBERT needs
 between 1{,}000 and 2{,}000 labelled sentences to beat the 10-shot LLM, and that domain
 pretraining helps most when labelled data is scarce. Integrated Gradients show that JobBERT
@@ -420,9 +419,11 @@ on CPU), after a warm-up and without model loading time (Table~\ref{tab:cost}). 
 process about 690 sentences per second, 87 times more than 10-shot Qwen (7.9/s). With 54.9
 sentences per ad on average, 1{,}000 ads take 1.3 minutes with JobBERT and almost two hours
 with Qwen. Ten examples make the prompt long and slow Qwen down 3.8 times compared with
-zero-shot. Converted with the Colab price of an L4 (2.73 compute units per hour), the cost per
-1{,}000 ads is a fraction of a cent for the encoders and about 16--19 cents for the 10-shot LLMs.
-Absolute prices are small, but the ratio grows linearly with volume.
+zero-shot. An L4 used 2.73 Colab compute units per hour, and 100 units cost about 11.38~euro
+(Pay As You Go, tax included; price seen in Portugal in December
+2026).\footnote{\url{https://fastero.com/blog/colab-compute-units}} At this price, 1{,}000 ads cost
+less than one cent with the encoders and about 60--72 cents with the 10-shot LLMs. The absolute
+amounts are small, but the difference grows with volume.
 
 \begin{table}[t]
 \centering\small
@@ -431,16 +432,16 @@ Absolute prices are small, but the ratio grows linearly with volume.
 Method & Sent./s & Min.\ / 1k ads & € / 1k ads \\
 \midrule
 CRF (CPU) & 543 & 1.7 & -- \\
-BERT & 695 & 1.3 & 0.002 \\
-JobBERT & 685 & 1.3 & 0.002 \\
-GLiNER2.5 & 233 & 3.9 & 0.005 \\
-Qwen3-4B 0-shot & 30.2 & 30.3 & 0.041 \\
-Qwen3-4B 10-shot & 7.9 & 116.0 & 0.159 \\
-NuExtract3 10-shot & 6.6 & 139.4 & 0.191 \\
+BERT & 695 & 1.3 & 0.007 \\
+JobBERT & 685 & 1.3 & 0.007 \\
+GLiNER2.5 & 233 & 3.9 & 0.020 \\
+Qwen3-4B 0-shot & 30.2 & 30.3 & 0.157 \\
+Qwen3-4B 10-shot & 7.9 & 116.0 & 0.601 \\
+NuExtract3 10-shot & 6.6 & 139.4 & 0.722 \\
 \bottomrule
 \end{tabular}}
-\caption{Throughput on one L4 (500 test sentences). Cost uses Colab compute units;
-\pending{provisional price, to be confirmed}.}
+\caption{Throughput on one L4 (500 test sentences). Cost: 2.73 Colab compute
+units per hour at 11.38 euro per 100 units.}
 \label{tab:cost}
 \end{table}
 

@@ -232,10 +232,10 @@ display(Markdown((RESULTS / "metrics" / "qualitative.md").read_text(encoding="ut
 # 98–99% for the LLMs: GPU batching changes a few answers).
 #
 # **Cost per 1,000 job ads** = GPU hours × compute units per hour (2.73 for the L4) × price per unit.
-# A test ad has 54.9 sentences on average. The price is **provisional**: Colab's pay-as-you-go price
-# (165.60 TRY per 100 units, shown on its pricing page outside Italy) converted at the ECB rate of
-# 3 December 2026. Prices differ by region, so the absolute euros are indicative; the **ratios**
-# between methods do not depend on the price. Fine-tuning itself took about 3 minutes per model on a
+# A test ad has 54.9 sentences on average. The price is 11.38 euro per
+# 100 units (Pay As You Go, tax included, seen in Portugal on 25 December 2026,
+# [source](https://fastero.com/blog/colab-compute-units)). Prices differ by region, so the absolute
+# euros are indicative; the **ratios** between methods do not depend on the price. Fine-tuning itself took about 3 minutes per model on a
 # T4 (one-off cost, not included).
 
 # %%
