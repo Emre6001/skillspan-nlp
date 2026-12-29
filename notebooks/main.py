@@ -33,16 +33,19 @@
 
 # %%
 import os
+import subprocess
 import sys
 
-IN_COLAB = "google.colab" in sys.modules
 REPO_URL = "https://github.com/Emre6001/skillspan-nlp"
-REPO_DIR = "skillspan-nlp"
 
-if IN_COLAB and not os.path.exists(REPO_DIR):
-    os.system(f"git clone {REPO_URL} {REPO_DIR}")
+if "google.colab" in sys.modules:
+    REPO_DIR = "/content/skillspan-nlp"
+    if not os.path.exists(REPO_DIR):
+        subprocess.run(["git", "clone", "-q", REPO_URL, REPO_DIR], check=True)
     os.chdir(REPO_DIR)
-    os.system("pip install -q -e .")
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-e", "."], check=True)
+    if REPO_DIR not in sys.path:
+        sys.path.insert(0, REPO_DIR)  # usable at once, without restarting the runtime
 elif os.path.basename(os.getcwd()) == "notebooks":
     os.chdir("..")  # run from the repo root locally
 
