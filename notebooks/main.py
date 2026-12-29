@@ -198,8 +198,9 @@ display(Image(str(FIG / "learning_curve.png")))
 #
 # **Significance.** Paired bootstrap over the 65 test job ads (1,000 resamples, seed 42), strict
 # micro F1 with 95% confidence intervals. We resample ads, not sentences, because sentences of
-# one ad are not independent. A p-value of 0 in the table means p < 0.002. With one training seed
-# per model, this covers variation in the test set, not in training.
+# one ad are not independent. The p-values are two-sided; with 1,000 resamples the
+# smallest one we can measure is 0.002, shown as "< 0.002". With one training seed per model, this
+# covers variation in the test set, not in training.
 #
 # The numbers come from `scripts/run_analysis.py` (CPU only).
 
@@ -208,7 +209,9 @@ import pandas as pd
 
 sig = io.read_json(RESULTS / "metrics" / "significance.json")
 display(pd.DataFrame(sig["scores"]).T.round(3))
-display(pd.DataFrame(sig["pairs"]).round(3))
+pairs = pd.DataFrame(sig["pairs"]).round(3)
+pairs["p_value"] = [f"{p:.3f}" if p > 0 else "< 0.002" for p in pairs["p_value"]]
+display(pairs)
 
 # %% [markdown]
 # **Error categories.** *boundary*: right type, wrong limits. *wrong type*: overlaps only a span
