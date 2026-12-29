@@ -61,11 +61,29 @@ FIG = RESULTS / "figures"
 # %% [markdown]
 # ## 1. Task and data
 #
-# Each sentence has two label layers in the original data (skill, knowledge). We merge them
+# **Source.** The public release of SkillSpan on Hugging Face,
+# [`jjzha/skillspan`](https://huggingface.co/datasets/jjzha/skillspan) (Zhang et al., NAACL 2022,
+# CC-BY-4.0), loaded with the `datasets` library. We use the authors' official train, validation
+# and test splits.
+
+# %%
+from datasets import load_dataset
+
+raw = load_dataset("jjzha/skillspan")
+print({split: len(rows) for split, rows in raw.items()}, "sentences")
+
+# one raw training sentence: every word has a skill tag and a knowledge tag
+row = next(r for r in raw["train"] if "B" in r["tags_skill"] and "B" in r["tags_knowledge"] and len(r["tokens"]) < 20)
+for token, skill, knowledge in zip(row["tokens"], row["tags_skill"], row["tags_knowledge"]):
+    print(f"{token:<16}{skill:<4}{knowledge}")
+
+# %% [markdown]
+# **Preprocessing.** Each sentence has two label layers in the original data (skill, knowledge). We merge them
 # into one tag set `O, B-SKILL, I-SKILL, B-KNOW, I-KNOW`. Where a skill and a knowledge span
 # overlap, the longer one is kept; the number of spans lost this way is reported below.
 
 # %%
+# load_split loads the same data and merges the two label layers (skillspan_nlp/data.py)
 splits = {s: load_split(s) for s in ("train", "validation", "test")}
 lost = {
     s: sum(merge_tags(list(r["tags_skill"]), list(r["tags_knowledge"]))[1] for r in load_raw(s))
