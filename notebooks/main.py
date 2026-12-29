@@ -154,6 +154,33 @@ methods = {
 display(analysis.results_table(methods).round(3))
 
 # %% [markdown]
+# **Check: the scores recomputed here.** The experiments ran separately (the GPU ones on Colab), but
+# every test prediction is saved in `results/predictions/`. This cell scores those predictions
+# against the gold labels again, on the CPU, and compares the result with the table above.
+
+# %%
+from skillspan_nlp.evaluate import score
+
+PREDICTION_FILES = {
+    "Dictionary": "dictionary", "GLiNER2.5 (zero-shot)": "gliner", "CRF": "crf",
+    "BERT (fine-tuned)": "bert", "JobBERT (fine-tuned)": "jobbert",
+    "Qwen3-4B (0-shot)": "qwen_k0_none", "Qwen3-4B (10-shot)": "qwen_k10_nearest",
+    "NuExtract3 (10-shot)": "nuextract_k10_nearest",
+}
+gold = [s.tags for s in splits["test"]]
+rows = []
+for name, file in PREDICTION_FILES.items():
+    saved = {r["sent_id"]: r["tags"] for r in io.read_jsonl(RESULTS / "predictions" / f"{file}__test.jsonl")}
+    pred = [saved[s.sent_id] for s in splits["test"]]
+    row = {"method": name}
+    for mode in ("strict", "partial"):
+        f1 = score(gold, pred, mode)["micro"]["f1"]
+        assert abs(f1 - methods[name][mode]["micro"]["f1"]) < 1e-9, f"{name}: {mode} F1 differs from the table"
+        row[f"{mode} F1 (recomputed)"] = round(f1, 3)
+    rows.append(row | {"same as table": True})
+display(pd.DataFrame(rows).set_index("method"))
+
+# %% [markdown]
 # **Learning curve.** Test strict F1 against the number of labelled training sentences: mean
 # of three seeds up to 500 sentences, one seed above. Grey lines: the prompted LLMs. The 10-shot
 # lines pick their examples from all 4,800 training sentences; only the 0-shot line uses no labels.
