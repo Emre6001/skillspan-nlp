@@ -141,7 +141,9 @@ temperature 0.
 \paragraph{Significance.} We use a \textbf{paired bootstrap over job ads}: 1{,}000 resamples of
 the 65 test ads (seed 42), computing both methods' F1 on each resample. Resampling ads rather
 than sentences respects that sentences of one ad are not independent. We report 95\% confidence
-intervals and the share of resamples where the better method is not better (the $p$-value).
+intervals and a two-sided $p$-value: twice the share of resamples where the better method is not
+better. With 1{,}000 resamples the smallest value we can resolve is .002, so we write $p<.002$ when
+no such resample occurs.
 
 % =====================================================================
 \section{Methods}
@@ -215,7 +217,7 @@ examples, and .465 with the 10 nearest. The gain of nearest over similar is sign
 \subsection{Main comparison (RQ1)}
 Table~\ref{tab:main} and Figure~\ref{fig:headline} give the results. \textbf{The fine-tuned
 encoders are the best methods.} JobBERT beats the best LLM, 10-shot Qwen3-4B, by +.078 strict
-F1 (95\% CI [.052, .107], $p<.001$) and plain BERT beats it by +.050 ([.017, .083], $p=.002$).
+F1 (95\% CI [.052, .107], $p<.002$) and plain BERT beats it by +.050 ([.017, .083], $p=.002$).
 The gap holds for both types (\textsc{Skill} .510 vs.\ .437, \textsc{Knowledge} .659 vs.\ .581)
 and under partial matching (.780 vs.\ .662), so it is not only a matter of boundaries.
 
@@ -226,7 +228,7 @@ test set also contains a third source that could not be released. It suggests th
 near .60 is the usual level for this task and not a weakness of our training.
 
 \textbf{Few-shot examples matter more than LLM specialisation.} Ten examples raise Qwen3-4B by
-+.105 ($p<.001$); zero-shot Qwen is not significantly better than the CRF ($p=.29$). The
++.105 ($p<.002$); zero-shot Qwen is not significantly better than the CRF ($p=.29$). The
 extraction specialist NuExtract3 ties with Qwen on test (+.012 for Qwen, $p=.37$), even though
 Qwen was better on validation. The zero-shot GLiNER2.5 is the weakest method, below the
 dictionary: SkillSpan's notion of a skill (long, sentence-specific phrases) is far from the

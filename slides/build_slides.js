@@ -179,7 +179,7 @@ s.addChart(pres.charts.BAR, [{ name: "Test strict F1", labels: methods.map((m, i
 card(s, 8.5, 1.5, 4.2, 5.2);
 text(s, [
   { text: "+.078", options: { bold: true, fontSize: 32, color: C.text1, fontFace: THEME.headFontFace, breakLine: true } },
-  { text: "JobBERT over 10-shot Qwen, 95% CI [.052, .107], p < .001", options: { breakLine: true } },
+  { text: "JobBERT over 10-shot Qwen, 95% CI [.052, .107], p < .002", options: { breakLine: true } },
   { text: " ", options: { fontSize: 8, breakLine: true } },
   { text: "Holds for both types and under partial F1 (.780 vs .662)", options: { bullet: true, breakLine: true } },
   { text: "10 examples add +.105 to Qwen; 0-shot ties the CRF", options: { bullet: true, breakLine: true } },
