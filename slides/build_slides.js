@@ -123,11 +123,11 @@ stat(s, 8.8, 1.6, 3.9, "~70%", "of sentences contain no span: company, benefits,
 card(s, 0.6, 4.1, 12.1, 2.1);
 text(s, "Three things to know", { x: 0.9, y: 4.3, w: 11.5, h: 0.4, bold: true, color: C.text2, fontSize: 18 });
 text(s, [
-  { text: "Stay silent most of the time: a good method must learn when a sentence asks nothing of the candidate", options: { bullet: true, breakLine: true } },
+  { text: "Most sentences have nothing to extract: a good method must also learn when to tag nothing", options: { bullet: true, breakLine: true } },
   { text: "Skills are long, knowledge is short: SKILL spans average 4.5 words, KNOWLEDGE 1.9, so skill boundaries are much harder", options: { bullet: true, breakLine: true } },
   { text: "Two label layers (skill, knowledge) merged into one; where they overlap, the longer span is kept", options: { bullet: true } },
 ], { x: 0.9, y: 4.8, w: 11.5, h: 1.7, paraSpaceAfter: 6 });
-s.addNotes("SkillSpan has 263 job ads from two sources, tech ads from StackOverflow and an in-house collection of varied ads, labelled by domain experts. I use the official splits. Two things make the task hard. First, about 70 percent of sentences have no span at all, so a method has to learn to stay silent. Second, skills are long phrases, 4.5 words on average, while knowledge spans are mostly one word like Python. The data stores skills and knowledge as two separate label layers, and I merged them into one.");
+s.addNotes("SkillSpan has 263 job ads from two sources, tech ads from StackOverflow and an in-house collection of varied ads, labelled by domain experts. I use the official splits. Two things make the task hard. First, about 70 percent of sentences have no span at all, so a method also has to learn when to tag nothing. Second, skills are long phrases, 4.5 words on average, while knowledge spans are mostly one word like Python. The data stores skills and knowledge as two separate label layers, and I merged them into one.");
 
 // ---------- 4. task ----------
 s = pres.addSlide({ masterName: "CONTENT" });
@@ -359,10 +359,10 @@ s.addText([
       ["RQ3", "Domain pretraining helps, most with little data"],
       ["RQ4", "LLMs over-extract in company sentences; all struggle with long skill boundaries; encoders are 87× cheaper"]]
     .flatMap(([q, a]) => [{ text: `${q}   `, options: { bold: true, color: C.text1, bullet: true } }, { text: a, options: { breakLine: true } }]),
-  { text: "Next   ", options: { bold: true, color: C.text1, bullet: true } },
-  { text: "a prompt that states the annotation rule, a CRF layer on JobBERT, mapping spans to ESCO" },
+  { text: "Future work   ", options: { bold: true, color: C.text1, bullet: true } },
+  { text: "state the annotation rule in the prompt; add a CRF layer to JobBERT; then link the extracted skills to ESCO" },
 ], { placeholder: "body", paraSpaceAfter: 14 });
-s.addNotes("To conclude. With a few thousand labelled sentences, fine-tune a small encoder: JobBERT beats every prompted LLM and is far faster and cheaper. With no labelled data, a prompted LLM with well-chosen examples is the better start. Domain pretraining helps most when data is scarce. The LLMs fail mainly by tagging skills in sentences about the company, and every method struggles with the boundaries of long skills. The main limitation is my prompt, which did not state the annotation rule; testing that on validation is the first next step. Thank you, I am happy to take questions.");
+s.addNotes("To conclude. With a few thousand labelled sentences, fine-tune a small encoder: JobBERT beats every prompted LLM and is far faster and cheaper. With no labelled data, a prompted LLM with well-chosen examples is the better start. Domain pretraining helps most when data is scarce. The LLMs fail mainly by tagging skills in sentences about the company, and every method struggles with the boundaries of long skills. The main limitation is my prompt, which did not state the annotation rule; testing that on validation is the first future step. After that, I would add a CRF layer to JobBERT, and link the extracted skills to ESCO, so that different spellings count as the same skill. Thank you, I am happy to take questions.");
 
 (async () => {
   await pres.writeFile({ fileName: OUT });
