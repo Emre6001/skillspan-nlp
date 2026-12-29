@@ -1,4 +1,4 @@
-// Builds slides/SkillSpan_Slides.pptx (13 slides, about 15 minutes, speaker notes included).
+// Builds slides/SkillSpan_Slides.pptx (14 slides, under 15 minutes, speaker notes included).
 // Run from the repo root:  NODE_PATH=<folder with pptxgenjs> PPTX_SKILL=<pptx skill dir> node slides/build_slides.js
 // Every number comes from results/metrics/*.json (see the report for where each is computed).
 const path = require("path");
@@ -50,6 +50,8 @@ pres.defineSlideMaster({
   objects: [
     { placeholder: { options: { name: "title", type: "title", x: 0.8, y: 0.6, w: 11.7, h: 1.2, fontSize: 36, bold: true,
       color: C.text1, fontFace: THEME.headFontFace, valign: "middle" }, text: "" } },
+    { placeholder: { options: { name: "label", type: "body", x: 0.6, y: 0.5, w: 12.1, h: 0.3, fontSize: 13, color: "5E5E5E",
+      align: "center", valign: "middle", margin: 0 }, text: "" } },
     { placeholder: { options: { name: "body", type: "body", x: 0.8, y: 2.1, w: 11.7, h: 4.6, fontSize: 20,
       color: C.text1, valign: "top" }, text: "" } },
   ],
@@ -61,6 +63,8 @@ pres.defineSlideMaster({
   objects: [
     { placeholder: { options: { name: "title", type: "title", x: 0.6, y: 0.35, w: 12.1, h: 0.95, fontSize: 30, bold: true,
       color: C.text2, fontFace: THEME.headFontFace, valign: "middle" }, text: "" } },
+    { placeholder: { options: { name: "label", type: "body", x: 0.6, y: 0.2, w: 12.1, h: 0.3, fontSize: 13, color: "5E5E5E",
+      align: "center", valign: "middle", margin: 0 }, text: "" } },
     { text: { text: "Skill extraction: fine-tune or prompt?", options: { x: 0.6, y: 7.0, w: 6, h: 0.3, fontSize: 10, color: "6B6B6B" } } },
   ],
   slideNumber: { x: 12.2, y: 7.0, w: 0.5, h: 0.3, fontSize: 10, color: "6B6B6B", align: "right" },
@@ -89,6 +93,7 @@ s.addNotes("Hello. My project asks a practical question: if you want to extract 
 
 // ---------- 2. problem ----------
 s = pres.addSlide({ masterName: "CONTENT" });
+s.addText("Selected domain", { placeholder: "label" });
 s.addText("Which skills does a job ad ask for?", { placeholder: "title" });
 text(s, [
   { text: "Why it matters", options: { bold: true, color: C.text2, fontSize: 18, breakLine: true } },
@@ -110,21 +115,55 @@ s.addNotes("Companies and public employment services want structured lists of sk
 
 // ---------- 3. dataset ----------
 s = pres.addSlide({ masterName: "CONTENT" });
+s.addText("Dataset", { placeholder: "label" });
 s.addText("SkillSpan: expert-annotated English job ads", { placeholder: "title" });
 stat(s, 0.6, 1.6, 3.6, "263", "job ads, official train / validation / test split (140 / 58 / 65)");
 stat(s, 4.7, 1.6, 3.6, "11,543", "sentences with 9,387 SKILL and KNOWLEDGE spans");
 stat(s, 8.8, 1.6, 3.9, "~70%", "of sentences contain no span: company, benefits, how to apply");
 card(s, 0.6, 4.1, 12.1, 2.1);
-text(s, "Two properties shape the task", { x: 0.9, y: 4.3, w: 11.5, h: 0.4, bold: true, color: C.text2, fontSize: 18 });
+text(s, "Three things to know", { x: 0.9, y: 4.3, w: 11.5, h: 0.4, bold: true, color: C.text2, fontSize: 18 });
 text(s, [
   { text: "Stay silent most of the time: a good method must learn when a sentence asks nothing of the candidate", options: { bullet: true, breakLine: true } },
   { text: "Skills are long, knowledge is short: SKILL spans average 4.5 words, KNOWLEDGE 1.9, so skill boundaries are much harder", options: { bullet: true, breakLine: true } },
-  { text: "Labels as BIO tags per word: B-SKILL, I-SKILL, B-KNOW, I-KNOW, O", options: { bullet: true } },
+  { text: "Two label layers (skill, knowledge) merged into one; where they overlap, the longer span is kept", options: { bullet: true } },
 ], { x: 0.9, y: 4.8, w: 11.5, h: 1.7, paraSpaceAfter: 6 });
-s.addNotes("SkillSpan has 263 job ads from two sources, tech ads from StackOverflow and an in-house collection of varied ads, labelled by domain experts. I use the official splits. Two things make the task hard. First, about 70 percent of sentences have no span at all, so a method has to learn to stay silent. Second, skills are long phrases, 4.5 words on average, while knowledge spans are mostly one word like Python. I turned the labels into BIO tags: B for the first word of a span, I for the following words, O for outside.");
+s.addNotes("SkillSpan has 263 job ads from two sources, tech ads from StackOverflow and an in-house collection of varied ads, labelled by domain experts. I use the official splits. Two things make the task hard. First, about 70 percent of sentences have no span at all, so a method has to learn to stay silent. Second, skills are long phrases, 4.5 words on average, while knowledge spans are mostly one word like Python. The data stores skills and knowledge as two separate label layers, and I merged them into one.");
 
-// ---------- 4. evaluation ----------
+// ---------- 4. task ----------
 s = pres.addSlide({ masterName: "CONTENT" });
+s.addText("NLP task addressed", { placeholder: "label" });
+s.addText("Sequence labelling: one tag for every word", { placeholder: "title" });
+const words = [["Experience", 1.45, "O"], ["in", 0.6, "O"], ["working", 1.3, "B-SKILL"], ["on", 1.05, "I-SKILL"], ["a", 1.05, "I-SKILL"],
+  ["cloud-based", 1.55, "I-SKILL"], ["application", 1.5, "I-SKILL"], ["running", 1.15, "O"], ["on", 0.6, "O"], ["Docker", 1.25, "B-KNOW"]];
+let wx = 0.6;
+words.forEach(([word, w, tag]) => {
+  const skill = tag.endsWith("SKILL"), know = tag.endsWith("KNOW");
+  text(s, word, { x: wx, y: 1.75, w, h: 0.45, align: "center", valign: "middle", fontSize: 18, bold: skill || know, fontFace: THEME.headFontFace });
+  s.addText(tag, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.08, x: wx, y: 2.3, w, h: 0.5, margin: 0, align: "center", valign: "middle",
+    fontSize: 14, bold: skill || know, color: skill ? C.background1 : C.text1, fill: { color: skill ? C.text1 : know ? C.background1 : C.background2 },
+    line: { color: skill || know ? C.text1 : C.background2, width: 1.5 }, objectName: `tag-${++n}` });
+  wx += w + 0.065;
+});
+text(s, "A real training sentence. Result: one SKILL span (5 words) and one KNOWLEDGE span (1 word).",
+  { x: 0.6, y: 3.0, w: 12.1, h: 0.35, fontSize: 14, color: "5E5E5E", align: "center" });
+[["B", "begins a span", "B-SKILL or B-KNOW: the first word of a skill or a knowledge span"],
+ ["I", "continues it", "I-SKILL or I-KNOW: every following word of the same span"],
+ ["O", "outside", "The word belongs to no span, like most words in a job ad"]].forEach(([t, h, b], i) => {
+  const x = 0.6 + i * 4.1;
+  card(s, x, 3.7, 3.9, 1.75);
+  text(s, [{ text: t, options: { fontSize: 26, bold: true, fontFace: THEME.headFontFace } }, { text: `   ${h}`, options: { fontSize: 18, bold: true } }],
+    { x: x + 0.3, y: 3.85, w: 3.3, h: 0.55, valign: "middle" });
+  text(s, b, { x: x + 0.3, y: 4.5, w: 3.3, h: 0.85, fontSize: 15 });
+});
+text(s, [
+  { text: "BERT, JobBERT and the CRF predict these tags directly", options: { bullet: true, breakLine: true } },
+  { text: "The LLMs return the spans as text, which is mapped back to the same tags, so every method is scored the same way", options: { bullet: true } },
+], { x: 0.6, y: 5.75, w: 12.1, h: 0.9, paraSpaceAfter: 6 });
+s.addNotes("The NLP task is span extraction, solved as sequence labelling: every word gets one tag. This is a real sentence from the training set. B marks the first word of a span, I the words that continue it, and O everything outside. So \"working on a cloud-based application\" is one skill, something you do, and \"Docker\" is knowledge, something you know. BERT, JobBERT and the CRF predict these tags directly. The LLMs give back the text of the spans, and I map it to the same tags, so all methods are scored in the same way.");
+
+// ---------- 5. evaluation ----------
+s = pres.addSlide({ masterName: "CONTENT" });
+s.addText("NLP task addressed", { placeholder: "label" });
 s.addText("Strict span F1, tested for significance over job ads", { placeholder: "title" });
 const evalCards = [
   ["Strict F1 (main)", "A span counts only if start, end and type all match. Fits the use: a span is mapped to a taxonomy entry, and it is the metric of the SkillSpan paper."],
@@ -140,8 +179,9 @@ evalCards.forEach(([h, b], i) => {
 });
 s.addNotes("My main metric is strict span F1: a predicted span is correct only if both boundaries and the type are exactly right. I also report partial F1, where any overlap of the right type counts, to see how much of a gap is only about boundaries. To check whether differences are real, I use a paired bootstrap over job ads: I resample the 65 test ads a thousand times. I resample ads and not sentences because sentences of the same ad are related. All choices were made on validation; the test set was used once.");
 
-// ---------- 5. methods ----------
+// ---------- 6. methods ----------
 s = pres.addSlide({ masterName: "CONTENT" });
+s.addText("Experiments", { placeholder: "label" });
 s.addText("The method ladder: from a word list to a 4.5B LLM", { placeholder: "title" });
 const ladder = [
   ["Dictionary", "spans seen in training", "lexical", C.accent4],
@@ -164,8 +204,9 @@ text(s, "LLMs: the prompt defines both types with examples; the 10 examples are 
   { x: 0.6, y: 1.5, w: 6.2, h: 1.6, fontSize: 14 });
 s.addNotes("I followed the course ladder from simplest to strongest. A dictionary of spans seen in training, and a CRF with classic word features. Then BERT and JobBERT, which is the same model further pretrained on job ads, both fine-tuned as token classifiers. GLiNER is a small zero-shot model that only gets label names. Finally two LLMs: Qwen3-4B, a general model, with zero or ten examples, and NuExtract3, which is specialised for extraction. The ten examples are the training sentences most similar to the input. The LLMs answer in JSON, and I map their strings back to the words.");
 
-// ---------- 6. main results ----------
+// ---------- 7. main results ----------
 s = pres.addSlide({ masterName: "CONTENT" });
+s.addText("Experiments", { placeholder: "label" });
 s.addText("Fine-tuned JobBERT wins: .590 vs .511 for the best LLM", { placeholder: "title" });
 const methods = ["GLiNER2.5", "Dictionary", "CRF", "Qwen3-4B 0-shot", "NuExtract3 10-shot", "Qwen3-4B 10-shot", "BERT", "JobBERT"];
 const f1 = [0.167, 0.184, 0.381, 0.406, 0.499, 0.511, 0.561, 0.590];
@@ -188,8 +229,9 @@ text(s, [
 ], { x: 8.8, y: 1.75, w: 3.6, h: 4.8, fontSize: 15, paraSpaceAfter: 6 });
 s.addNotes("These are the test results. The two fine-tuned encoders are best: JobBERT .590 and BERT .561. The best LLM, Qwen with ten examples, reaches .511. JobBERT's lead of 7.8 points is significant, and it holds for both span types and also under partial matching, so it is not only about boundaries. Examples matter a lot for the LLM: they add more than ten points, and without them Qwen is only as good as the CRF. Surprisingly, the extraction specialist NuExtract does not beat the general Qwen. GLiNER is last: SkillSpan's long skills are far from the named-entity spans it was built for. Is .59 low? The original paper reports about .60 for the same model, on a slightly larger test set, so this is the normal level for a strict metric on this task.");
 
-// ---------- 7. prompting ----------
+// ---------- 8. prompting ----------
 s = pres.addSlide({ masterName: "CONTENT" });
+s.addText("Experiments", { placeholder: "label" });
 s.addText("For the LLM, which examples matter more than how many", { placeholder: "title" });
 const pl = ["0 examples", "5 random", "10 random", "5 similar", "10 similar", "10 nearest"];
 const pv = [0.385, 0.390, 0.409, 0.442, 0.448, 0.465];
@@ -209,8 +251,9 @@ text(s, [
 ], { x: 9.0, y: 1.75, w: 3.4, h: 4.8, fontSize: 15, paraSpaceAfter: 8 });
 s.addNotes("How did I set up the LLM? On validation I compared zero, five and ten examples, chosen randomly or by similarity. Random examples hardly help. Similar examples help a lot: the model copies the annotation style of sentences like the input. The best was 'nearest', the ten most similar training sentences whatever their labels, which also teaches the model when to answer nothing. I fixed this setting before running anything on test.");
 
-// ---------- 8. learning curve ----------
+// ---------- 9. learning curve ----------
 s = pres.addSlide({ masterName: "CONTENT" });
+s.addText("Experiments", { placeholder: "label" });
 s.addText("JobBERT passes the LLM after 1–2k labelled sentences", { placeholder: "title" });
 s.addImage({ path: FIG("learning_curve.png"), x: 0.5, y: 1.4, w: 7.9, h: 7.9 * 600 / 975, objectName: "fig-curve",
   altText: "Learning curve: test strict F1 of BERT and JobBERT against training sentences, with the LLMs as horizontal lines" });
@@ -219,8 +262,9 @@ stat(s, 8.9, 3.4, 3.8, "500", "sentences already beat zero-shot Qwen");
 stat(s, 8.9, 5.1, 3.8, "+.07", "JobBERT over BERT at 500 sentences, +.03 with all data");
 s.addNotes("This answers the data question. I trained BERT and JobBERT on subsets from 100 to 4,800 sentences, three seeds for the small sizes. The dashed lines are the LLMs. JobBERT passes the ten-shot LLM somewhere between 1,000 and 2,000 sentences, roughly 30 to 60 job ads. Plain BERT needs the full training set. And domain pretraining helps most when data is scarce: JobBERT is seven points ahead at 500 sentences but only three with all data. So with no labelled data, start with an LLM; with a few thousand sentences, fine-tune.");
 
-// ---------- 9. errors ----------
+// ---------- 10. errors ----------
 s = pres.addSlide({ masterName: "CONTENT" });
+s.addText("Analysis of the results", { placeholder: "label" });
 s.addText("The LLMs' main error: spans where there are none", { placeholder: "title" });
 const cats = ["correct", "boundary", "wrong type", "spurious", "missed"];
 s.addChart(pres.charts.BAR, [
@@ -243,8 +287,9 @@ text(s, [
 ], { x: 9.0, y: 1.75, w: 3.4, h: 4.8, fontSize: 15, paraSpaceAfter: 6 });
 s.addNotes("Where do the LLMs lose? Not on finding skills: they find as many correct spans as JobBERT. They lose on precision. They produce three times as many spurious spans, spans where the annotators marked nothing. Of the 2,595 test sentences without any skill, Qwen tags something in 408 and NuExtract in 485, JobBERT in 125. Boundaries are a shared problem: every method gets worse on long skill spans.");
 
-// ---------- 10. qualitative ----------
+// ---------- 11. qualitative ----------
 s = pres.addSlide({ masterName: "CONTENT" });
+s.addText("Analysis of the results", { placeholder: "label" });
 s.addText("Reading the errors: who the sentence is about", { placeholder: "title" });
 const qual = [
   ["Company, not candidate", C.text1, [{ text: "Our product needs to " }, { text: "handle information at massive scale", options: { bold: true, color: C.text1 } }, { text: " …" }],
@@ -263,8 +308,9 @@ qual.forEach(([h, col, ex, why], i) => {
 });
 s.addNotes("I read twelve test sentences in detail. Three patterns stand out. First, the LLM tags skill-like phrases in sentences about the company: here the product needs to handle information at scale, not the candidate. My prompt did not state that rule, which is a limitation I discuss later. Second, boundaries are often debatable: is 'independently' part of the skill? Third, the gold labels are not always consistent: 'assertive' is a skill in one ad, 'outgoing' is unlabelled in another. So part of every method's error is annotation noise.");
 
-// ---------- 11. explainability ----------
+// ---------- 12. explainability ----------
 s = pres.addSlide({ masterName: "CONTENT" });
+s.addText("Analysis of the results", { placeholder: "label" });
 s.addText("Integrated Gradients: JobBERT reads context both ways", { placeholder: "title" });
 s.addImage({ path: FIG("ig_1.png"), x: 0.5, y: 1.4, w: 4.6, h: 4.6 * 480 / 802, objectName: "fig-ig1",
   altText: "Integrated Gradients for B-SKILL at 'solve': 'to' +3.4, 'solve' +2.7, 'technical' +1.1" });
@@ -281,8 +327,9 @@ text(s, "Red: towards the label, blue: against. [PAD] baseline, completeness err
   { x: 0.5, y: 4.4, w: 4.6, h: 2.2, fontSize: 13, color: "5E5E5E" });
 s.addNotes("To see why JobBERT decides, I used Integrated Gradients on five sentences. Each bar is a word's contribution to the label score. For 'solve', the strongest evidence is the word before it, 'to': the model learned that 'to' plus a verb often starts a skill, and it also uses words to the right, which a bidirectional encoder can do. In other sentences 'you' pushes towards a label, but 'we' never pushes against one, so the model also has a mild version of the LLMs' company-sentence problem. And 'outgoing' is tagged for the same reasons as the gold skill 'assertive'. These are five chosen examples, so they illustrate rather than prove.");
 
-// ---------- 12. speed and cost ----------
+// ---------- 13. speed and cost ----------
 s = pres.addSlide({ masterName: "CONTENT" });
+s.addText("Analysis of the results", { placeholder: "label" });
 s.addText("87 times faster and cheaper on the same GPU", { placeholder: "title" });
 const cost = [
   ["JobBERT", "685", "1.3 min", "€0.007", C.text1],
@@ -302,8 +349,9 @@ text(s, "One NVIDIA L4, same 500 test sentences, after warm-up. 54.9 sentences p
   { x: 0.6, y: 6.25, w: 12.1, h: 0.6, fontSize: 13, color: "5E5E5E" });
 s.addNotes("Speed and cost on the same GPU. JobBERT processes 685 sentences per second, the ten-shot LLMs fewer than eight. For a thousand job ads that is about a minute against two hours. In money the amounts are small, less than one cent against 60 to 72 cents per thousand ads, but the difference grows with volume. On the same GPU, 87 times faster also means 87 times cheaper. The examples that make the LLM accurate also make it slow, because they make every prompt long.");
 
-// ---------- 13. conclusions ----------
+// ---------- 14. conclusions ----------
 s = pres.addSlide({ masterName: "DARK_LIST" });
+s.addText("Conclusions", { placeholder: "label" });
 s.addText("With a few thousand labelled sentences, fine-tune", { placeholder: "title" });
 s.addText([
   ...[["RQ1", "JobBERT beats every prompted LLM, for both types, strict and partial"],
